@@ -418,11 +418,12 @@ function ratePopup(l,from){
     paint();
     const pick=kind=>async e=>{const b=e.currentTarget;b.disabled=true;try{await staffApi('/picks','POST',{kind,id:l.id});say(`Now the ${kind} level.`)}catch(x){say(x.message)}b.disabled=false};
     return[...faces,textHot('-',x+240,y+276,80,70,step(-1)),starText,textHot('+',x+500,y+276,80,70,step(1)),feat,
-      textHot('Save rating',x+80,y+390,300,80,async e=>{const b=e.currentTarget;b.disabled=true;try{await staffApi(`/levels/${l.id}/rate`,'POST',{difficulty:d,stars,featured});Object.assign(l,{difficulty:d,stars,featured:featured?1:0});say('Rating saved.');levelPage(l,from)}catch(x){say(x.message);b.disabled=false}}),
+      // OK saves the rating; the X closes without saving
+      textHot('OK',x+80,y+390,300,80,async e=>{const b=e.currentTarget;b.disabled=true;try{await staffApi(`/levels/${l.id}/rate`,'POST',{difficulty:d,stars,featured});Object.assign(l,{difficulty:d,stars,featured:featured?1:0});say(d||stars?`Rated ${FACE_NAMES[d]}, ${stars} stars.`:'Rating removed.');levelPage(l,from)}catch(x){say(x.message);b.disabled=false}}),
       textHot('Daily',x+400,y+390,190,80,pick('daily'),'02'),textHot('Weekly',x+610,y+390,190,80,pick('weekly'),'02'),textHot('Event',x+820,y+390,190,80,pick('event'),'02'),
       textHot(l.sent?'Unsend':'Send',x+400,y+500,190,80,async e=>{const b=e.currentTarget;b.disabled=true;try{await staffApi(`/levels/${l.id}/send`,'POST',{sent:!l.sent});l.sent=l.sent?0:1;say(l.sent?'Sent for rating.':'Removed from Sent.');levelPage(l,from)}catch(x){say(x.message);b.disabled=false}},'05'),
       textSure('Hide level',x+80,y+500,300,80,async()=>{try{await staffApi(`/levels/${l.id}/hide`,'POST',{hidden:true});say('The level is hidden.');from()}catch(x){say(x.message)}})];
-  },{});
+  },{ok:false});
   return layer;
 }
 // asks a second time before doing something that cannot be undone
