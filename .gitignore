@@ -17,3 +17,6 @@ node_modules/
 .claude/
 Thumbs.db
 .DS_Store
+
+# a second copy of the project, not part of it
+DashGeo/
