@@ -10,7 +10,7 @@ function load(n){
   if(level===n)return;
   level=n;lv=GD_DATA.levels[n];
   objs=lv.objects.map(([id,x,y,fx=0,fy=0,turn=0,coin=0,ch=0],n)=>({id,x,y,fx,fy,turn,coin,ch,n}));
-  END=objs.reduce((m,o)=>Math.max(m,o.x),0)+340;
+  END=lv.endless?Infinity:objs.reduce((m,o)=>Math.max(m,o.x),0)+340;
   boxes=[];cells=[];
   if(lv.g)for(const o of objs){
     const H=(GD_MORE.types[o.id]||{}).h;
@@ -268,7 +268,7 @@ const opt={};
 for(const[k,,d]of OPTIONS)opt[k]=!!d;
 try{const v=JSON.parse(localStorage.getItem('dashgeo-game-options'));for(const k in opt)if(v&&typeof v[k]==='boolean')opt[k]=v[k]}catch{}
 const DIR='main/game/',H=320,BASE=230;
-let W,PX,cv,cx,box,hud,music,running=false,open=false,raf=0,last=0,left=0,p,cam,hold,tap=0,ring=1,away=false,synced=0,boost=false,lastRing=-1,lastPad=-1,attempt,practice=false,flags=[],parts=[],wait=0,onExit,hooks,sceneFloor,sceneCeil,best,firstSave,newBest=0;
+let SX=0,pull=0,W,PX,cv,cx,box,hud,music,running=false,open=false,raf=0,last=0,left=0,p,cam,hold,tap=0,ring=1,away=false,synced=0,boost=false,lastRing=-1,lastPad=-1,attempt,practice=false,flags=[],parts=[],wait=0,onExit,hooks,sceneFloor,sceneCeil,best,firstSave,newBest=0;
 const img={};
 function pic(n){const i=new Image();i.src=DIR+n+'.png';return img[n]=i}
 // ---- levels 11 and up: every picture is ready as an item, grouped by layer, sorted by x ----
@@ -381,7 +381,7 @@ function drawItems(from,to,camX,Y,front,glow,pulse){
 }
 function drawPlayer(q,Y,between){
   const c=Math.cos(q.rot)*K,n=Math.sin(q.rot)*K,fl=q.g,m=q.mini?.6:1;
-  cx.setTransform(c*m,n*m,-n*fl*m,c*fl*m,PX*K,Y(q.y+(q.y-q.ly)*between)*K);
+  cx.setTransform(c*m,n*m,-n*fl*m,c*fl*m,SX*K,Y(q.y+(q.y-q.ly)*between+pull)*K);
   if(q.ship){
     if(kit.ship){cx.drawImage(kit.cube,-11,-20,22,22);cx.drawImage(kit.ship,-20,-16,40,40)}
     else{
@@ -509,7 +509,10 @@ function ground(y,camX,ceiling){
 let full=false,good=0,tooMuch=false,tuned=false,before=0,beat=1/60,late=0,frames=0,mirrored=false,fpsShown=60,fpsCount=0,fpsTime=0;
 function draw(){
   if(mirrored!==p.mirror){mirrored=p.mirror;cv.style.transform=mirrored?'scaleX(-1)':''}
-  const px=p.x+(running&&!p.dead&&!p.won?(left-STEP)*p.speed:0),camX=px-PX,Y=y=>BASE+cam-y,calm=hooks.calm();
+  const px=p.x+(running&&!p.dead&&!p.won?(left-STEP)*p.speed:0),Y=y=>BASE+cam-y,calm=hooks.calm();
+  // like GD: near the end the screen stops, so the wall waits at the right edge and the player runs into it
+  const camX=Math.min(px-PX,END-W+28),near=Math.max(0,Math.min(1,(px-(END-(W-PX)*.75))/((W-PX)*.75)));
+  SX=px-camX;pull=near*near*(BASE+cam-H/2-p.y);
   frames++;
   colorsAt(p.x);
   cx.setTransform(K,0,0,K,0,0);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
@@ -543,10 +546,10 @@ function draw(){
   drawTrail(camX,Y);
   if(p.dead&&kit.death>1){
     const f=Math.floor(dead*24),row=kit.death-2;
-    if(f<(kit.frames[row]||0)){cx.globalAlpha=1;cx.drawImage(boom,f*128,row*128,128,128,PX-60,Y(p.y)-60,120,120)}
+    if(f<(kit.frames[row]||0)){cx.globalAlpha=1;cx.drawImage(boom,f*128,row*128,128,128,SX-60,Y(p.y)-60,120,120)}
   }else if(p.dead&&ring<1&&!calm){
     cx.globalAlpha=1-ring;cx.globalCompositeOperation='lighter';cx.fillStyle=kit.spark;
-    cx.beginPath();cx.arc(PX,Y(p.y),12+70*ring,0,7);cx.fill();
+    cx.beginPath();cx.arc(SX,Y(p.y),12+70*ring,0,7);cx.fill();
     cx.globalCompositeOperation='source-over';
   }
   cx.globalAlpha=1;
@@ -580,7 +583,7 @@ function draw(){
       cx.strokeStyle=o.k==='hazard'?'#f33':o.k==='solid'?'#39f':'#3f3';
       cx.strokeRect(o.l-camX,Y(o.t),o.r-o.l,o.t-o.b);
     }
-    cx.strokeStyle='#ff0';cx.strokeRect(PX-15,Y(p.y+15),30,30);cx.strokeRect(PX-4.5,Y(p.y+4.5),9,9);
+    cx.strokeStyle='#ff0';cx.strokeRect(SX-15,Y(p.y+15),30,30);cx.strokeRect(SX-4.5,Y(p.y+4.5),9,9);
   }
   const ex=END-camX;
   if(ex<W+80)endWall(ex);
@@ -697,7 +700,7 @@ function die(){
 }
 function win(){
   wonAt=performance.now();
-  spray(80,p.x,p.y,'#8dff3a',260,1);
+  spray(80,p.x,p.y+pull,'#8dff3a',260,1);
   saveBest();
   if(!practice)hooks.saveCoins(level,p.coins);
   flush();

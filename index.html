@@ -709,7 +709,7 @@ image{image-rendering:pixelated}
 </main>
 <script src="main/game/levels.js"></script>
 <script src="main/game/levels2.js"></script>
-<script src="main/game/engine.js?v=20261204b"></script>
+<script src="main/game/engine.js?v=20261204d"></script>
 <audio id="song" src="main/song/GD%20Menu%20Theme.mp3" preload="auto"></audio>
 <script>
 let statusTimer;
@@ -743,7 +743,7 @@ for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventLis
 const song=document.getElementById('song');
 let musicOn=true,tuneNow=-1;
 try{musicOn=localStorage.getItem('dashgeo-music')!=='off'}catch{}
-function playSong(){if(musicOn&&tuneNow<0&&!GD_GAME.isOpen()&&!document.hidden&&song.paused&&!song.ended)song.play().catch(()=>{})}
+function playSong(){if(musicOn&&tuneNow<0&&!GD_GAME.isOpen()&&!(typeof ONLINE!=='undefined'&&ONLINE.quiet())&&!document.hidden&&song.paused&&!song.ended)song.play().catch(()=>{})}
 function toggleMusic(){setMusic(!musicOn||song.paused)} // if the browser blocked the song, the first press starts it
 function setMusic(on){
   musicOn=on;
@@ -1198,7 +1198,7 @@ playSong();
 </script>
 <script src="main/assets/icons/kit-data.js"></script>
 <script src="main/kit.js"></script>
-<script src="main/config.js?v=20261204b"></script>
-<script src="main/online.js?v=20261204b"></script>
+<script src="main/config.js?v=20261204d"></script>
+<script src="main/online.js?v=20261204d"></script>
 </body>
 </html>

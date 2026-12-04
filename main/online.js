@@ -466,6 +466,7 @@ function mine(){
 }
 async function levelInfo(id){const d=await api('/levels/'+id),o=d.level&&Array.isArray(d.level.objects)?d.level.objects:[];return{...d,id,song:d.level&&d.level.song,objects:o.length,seconds:secondsOf(o)}}
 function draftPage(d){
+  playSong();
   loadDraft(d);
   const here=()=>draftPage(ed),ok=ed.verified&&ed.verified===print(ed),own=ed.online&&keys()[ed.online];
   const name=at(el('input',{class:'oName',maxLength:24,value:plain(ed.name,24),autocomplete:'off'}),289,25,882,90);
@@ -566,6 +567,7 @@ const epic=(n,x,y,w,h)=>{const p=pic('',x,y,w,h);p.src=E+n+'.png';return p};
 const eHot=(label,n,x,y,w,h,run)=>hot(label,x,y,w,h,run,epic(n,0,0,w,h));
 function showEditor(){
   if(play)stopTest();
+  stopTune();song.pause(); // no menu music while editing
   view='editor';back=()=>play?stopTest():pauseMenu();edUI=null;lastTrail=[];
   cv=el('canvas',{class:'oEdit',tabIndex:0});
   cv.setAttribute('role','img');cv.setAttribute('aria-label','Level editor. Arrow keys move the view.');
@@ -998,9 +1000,10 @@ function settings(){
 let play=null;
 function playtest(){
   if(play)return stopTest();
-  const level=checkLevel(ed);
-  if(!level)return say('Add some objects first.');
-  GD_GAME.loadCustom({name:'Test',song:level.song,start:[level.sky,level.ground],objects:level.objects,colors:[],set:level.set});
+  // an empty level can be tried too: the player runs until you stop
+  const level=ed.objects.length?checkLevel(ed):{song:ed.song,sky:ed.sky,ground:ed.ground,set:cleanSet(ed.set),objects:[]};
+  if(!level)return say('This level has a problem. Try removing the last object.');
+  GD_GAME.loadCustom({name:'Test',song:level.song,start:[level.sky,level.ground],objects:level.objects,colors:[],set:level.set,endless:!level.objects.length});
   stopTune();song.pause();
   play={p:GD_GAME.startState(level.set),hold:false,left:0,last:performance.now(),trail:[],music:new Audio(),url:'',end:0,keep:[camX,camY],steps:0};
   const tune=play,start=src=>{if(play!==tune||!src)return;tune.music.src=src;tune.music.volume=typeof GAME_HOOKS.volume==='function'?GAME_HOOKS.volume():1;if(typeof GAME_HOOKS.musicOn!=='function'||GAME_HOOKS.musicOn())tune.music.play().catch(()=>{})};
@@ -1077,5 +1080,6 @@ async function publish(e){
   }catch(x){say(x.message)}
   b.disabled=false;
 }
-return{open};
+// the menu song stays off while the editor is open
+return{open,quiet:()=>view==='editor'&&root&&!root.hidden};
 })();
