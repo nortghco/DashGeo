@@ -1,0 +1,1196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#19002c">
+<title>DashGeo</title>
+<link rel="icon" href="main/assets/character.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#19002c}
+body{min-height:100vh;display:grid;place-items:center;font-family:Arial,sans-serif}
+.game{width:min(100vw,157.534vh);aspect-ratio:345/219;position:relative;overflow:hidden;background:#7900bb;isolation:isolate}
+svg{display:block;width:100%;height:100%}
+.pixel{font-family:"Arial Black",Impact,monospace;font-weight:1000;letter-spacing:-1.5px;paint-order:stroke;stroke:#24102c;stroke-width:2.2;stroke-linejoin:round}
+.title{font-size:24px;fill:#caff58;filter:url(#shadow)}
+.lite{font-size:14px;fill:#e5ff70;stroke-width:1.8}
+.small{font-family:"Arial Black",Impact,monospace;font-weight:900;fill:#e7ff69;stroke:#34213c;stroke-width:1.6;paint-order:stroke;stroke-linejoin:round}
+.hit{cursor:pointer;outline:none}
+image{image-rendering:pixelated}
+.moving-bg,.moving-ground,.vignette,.play-glow,#particles,.logo-drop,#menu svg{position:absolute;pointer-events:none}
+#menu svg,.vignette,#particles,.logo-drop{inset:0;width:100%;height:100%}
+#menu .hit{pointer-events:auto}
+.moving-bg{left:0;top:0;width:213.8%;height:100%;background:#00409c url(main/assets/bg1.png) 0 0/50% 100% repeat-x;animation:bgScroll 24s linear infinite;will-change:transform}
+.moving-ground{left:0;top:71.69%;width:125.8%;height:28.31%;background:#00308c url(main/assets/gr1.png) 0 0/14.2857% 100% repeat-x;animation:groundScroll 4.035s linear infinite;will-change:transform}/* same speed as the background */
+.vignette{background:radial-gradient(75% 75% at 50% 42%,#20003a00 50%,#20003a80)}
+@keyframes bgScroll{to{transform:translate3d(-50%,0,0)}}
+@keyframes groundScroll{to{transform:translate3d(-14.2857%,0,0)}}
+/* Buttons: grow on hover, shrink on press, outline for keyboard users */
+.hit{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.hit image{transform-box:fill-box;transform-origin:center;transition:transform .28s cubic-bezier(.3,2.2,.5,1),filter .16s}
+.hit:focus-visible image{transform:scale(1.14);filter:brightness(1.15) drop-shadow(0 0 2px #fff)}
+@media(hover:hover){.hit:hover image{transform:scale(1.14);filter:brightness(1.15)}}
+.hit:active image{transform:scale(.93);filter:brightness(.95)}
+.corner{transform-box:fill-box;transform-origin:center;transition:transform .28s cubic-bezier(.3,2.2,.5,1),filter .16s}
+@media(hover:hover){.corner:hover{transform:scale(1.14);filter:brightness(1.15)}}
+.corner:active{transform:scale(.93)}
+.hit:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hover{fill:transparent;pointer-events:all}
+/* A button whose sprite file is missing stays hidden until the file exists */
+.hit.missing{display:none}
+.logo{animation:logoFloat 3.2s ease-in-out infinite alternate;will-change:transform}
+.play-pulse{transform-origin:50.87% 44.98%;animation:playPulse 1.2s ease-in-out infinite alternate;will-change:transform}
+.play-pulse:has(.hit:hover),.play-pulse:has(.hit:focus-visible){animation-play-state:paused}
+@keyframes logoFloat{from{transform:translate3d(0,-.5%,0)}to{transform:translate3d(0,.7%,0)}}
+@keyframes playPulse{from{transform:scale(1)}to{transform:scale(1.035)}}
+.menu{position:relative;height:100%;container-type:size;overflow:hidden}
+.overlay{position:absolute;inset:0;pointer-events:none}
+.overlay .hit,.overlay .slider,.overlay .list,.overlay .block,.overlay .locked{pointer-events:auto}
+.overlay .leaving,.overlay .leaving *{pointer-events:none!important}
+.overlay image{image-rendering:auto}
+.corner image,.corner:hover image,.corner:active image,.corner:focus-visible image{transform:none!important}
+.fallback,.nofile>image{display:none}
+.nofile>.fallback{display:inline}
+.locked{opacity:.4;cursor:not-allowed}
+.low-detail #particles,.low-detail .play-glow,.low-detail .shine{display:none}
+.still-bg .moving-bg,.still-bg .moving-ground{animation-play-state:paused}
+.no-anim .logo,.no-anim .play-pulse,.no-anim .play-glow,.no-anim .shine,.no-anim .particle{animation-play-state:paused}
+.star[aria-pressed=false]{filter:grayscale(1) brightness(.55)}
+.star[aria-pressed=false]:hover{filter:grayscale(.3)}
+.tune.playing .playIcon,.tune:not(.playing) .stopIcon{display:none}
+.tune{outline-offset:-3px}
+.hit.tune image{transform:none!important}
+.tune:hover{filter:brightness(1.12)}
+.gBox{position:fixed;inset:0;z-index:5;background:#000;display:flex;align-items:center;overflow:hidden;user-select:none}
+.gBox canvas{transition:transform .35s;display:block;width:100%;height:min(100%,77vw);touch-action:none;outline:none;cursor:pointer}
+.gHud{position:absolute;inset:0;pointer-events:none;color:#fff;font-family:Arial,sans-serif;text-align:center}
+.gHud button{pointer-events:auto;border:0;background:none;padding:0;margin:0 1.2%;cursor:pointer;transition:transform .15s}
+.gHud button:hover{transform:scale(1.1)}
+.gHud button:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:12px}
+.gPause{position:absolute;top:1%;right:1%;width:4.4%;min-width:34px;opacity:.35}
+.gPause:hover,.gPause:focus-within{opacity:.9}
+.gPause button,.gPause img{width:100%}
+.gNote{position:absolute;left:0;right:0;top:26%;font-size:min(7vw,11vh);text-shadow:0 0 6px #000,0 3px 0 #000}
+.gNote img{display:block;width:44%;margin:0 auto}
+.gPanel{position:absolute;inset:0;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto}
+.gPanel h2{font-size:min(4vw,6vh);margin:2%;white-space:pre}
+.gPanel p{font-size:min(2.4vw,3.6vh);margin:2%}
+.gPanel div{display:flex;align-items:center;justify-content:center}
+.gPanel div img{width:min(13vw,18vh)}
+.gPanel [aria-pressed=true]{filter:drop-shadow(0 0 8px #0ff)}
+.gDone{width:70%}
+.gBtn[aria-checked=true] .off,.gBtn[aria-checked=false] .on{display:none}
+.gMenu{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto}
+.gBtn{cursor:pointer;outline:none;transform-box:fill-box;transform-origin:center;transition:transform .2s cubic-bezier(.3,2,.5,1)}
+.gOptions .gBtn{transform:none!important}
+.gOptions .gBtn:hover{filter:brightness(1.25)}
+.gLabel,.gMore,.gTitle{pointer-events:none}
+.gBtn:hover{transform:scale(1.08)}
+.gBtn:active{transform:scale(.94)}
+.gBtn:focus-visible,.gSlide:focus-visible{filter:drop-shadow(0 0 7px #fff)}
+.gBtn[aria-pressed=true]{filter:drop-shadow(0 0 9px #0ff)}
+.gSlide{cursor:pointer;touch-action:none;outline:none}
+#levels{touch-action:none;user-select:none}
+#levelColor{transition:fill .35s}
+.levelName,.coin{pointer-events:none}
+#levelCard:hover{transform:scale(1.03)}
+#levelCard:active{transform:scale(.97)}
+.coin:not(.got) image:last-child,.coin.got image:first-child{display:none}
+.coin image:first-child{filter:grayscale(1) brightness(.8)}
+#kitInput{width:100%;height:100%;border:0;background:none;color:transparent;caret-color:transparent;text-align:center;font-size:40px;outline:none;cursor:text;pointer-events:auto}
+#kitPreview{width:100%;height:100%;display:block}
+#kitName,#kitGold,#kitSilver,.cLabel{pointer-events:none}
+#kitCaret{opacity:0;pointer-events:none}
+#kitCaret.on{animation:kitBlink 1s steps(1) infinite}
+@keyframes kitBlink{0%{opacity:1}50%{opacity:0}}
+#kit [data-tab][aria-pressed=true] .tOff,#kit [data-tab]:not([aria-pressed=true]) .tOn{display:none}
+#kitGrid .hit{transform:none!important}
+#kitGrid .hit:hover{filter:brightness(1.35)}
+#kitColors .hit{transform:none!important}
+#kitColors [aria-pressed=true] .cTab{fill:#3b9a16}
+#kit [data-color][aria-pressed=true] rect{stroke:#ffd83a;stroke-width:8}
+.oBox{position:fixed;inset:0;z-index:4;background:linear-gradient(#0b4fb8,#001a4d);color:#fff;font:16px/1.4 Arial,sans-serif;overflow:auto;padding:clamp(10px,2vmin,24px)}
+.oBox[hidden]{display:none}
+.oBody{max-width:980px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.oTop{display:flex;align-items:center;gap:16px}
+.oTop h2{margin:0;font:900 clamp(22px,4vmin,38px) "Arial Black",Arial,sans-serif;text-shadow:0 2px 0 #000,0 0 4px #000;overflow-wrap:anywhere}
+.oBtn{font:900 20px "Arial Black",Arial,sans-serif;color:#ffe14a;text-shadow:0 2px 0 #000,0 0 3px #000;background:linear-gradient(#8be83a,#4fae17);border:3px solid #fff;outline:3px solid #000;border-radius:12px;padding:12px 24px;min-height:44px;cursor:pointer}
+.oBtn.small{font-size:15px;padding:8px 14px}
+.oBtn.red{background:linear-gradient(#ff6a5a,#b01f1f);color:#fff}
+.oBtn:hover{filter:brightness(1.12)}
+.oBtn:focus-visible,.oPart:focus-visible,.oInput:focus-visible,.oCanvas:focus-visible{outline:4px solid #ffd83a}
+.oBtn:disabled{filter:grayscale(1) brightness(.6);cursor:default}
+.oBtn[aria-pressed=true]{background:linear-gradient(#36d9ff,#0b86c9)}
+.o-stage{position:absolute;inset:0;max-width:none;overflow:hidden;background:linear-gradient(#0066ff,#002e73)}
+.oBoard{position:absolute;left:50%;top:50%;width:1468px;height:826px;transform:translate(-50%,-50%) scale(var(--k,1))}
+.oBoard>*,.oHot>*,.oEntry>*,.oNum>*,.oEmpty>*{position:absolute}
+.oWord,.oPic{pointer-events:none;overflow:visible}
+.oWord{filter:drop-shadow(2px 3px 1px #0006)}
+.oWord.gold{filter:sepia(1) saturate(9) hue-rotate(-8deg) brightness(.95)}
+.oWord.blue{opacity:.75;filter:sepia(1) hue-rotate(165deg) saturate(2.2)}
+.oPic.gray,.oHot:disabled{filter:grayscale(1) brightness(.62)}
+.oWord.dim,.oPic.dim{filter:brightness(.5)}
+.oPic.flip{transform:scaleX(-1)}
+.oHot{position:absolute;background:none;border:0;padding:0;cursor:pointer;transition:transform .12s;-webkit-tap-highlight-color:transparent}
+.oHot.flip{scale:-1 1}
+.oHot:hover:enabled{transform:scale(1.06)}
+.oHot:active:enabled{transform:scale(1.12)}
+.oHot:focus-visible{outline:4px solid #ffd83a;outline-offset:2px;border-radius:12px}
+.oHot:disabled{cursor:default}
+.oHot[hidden]{display:none}
+.oSkin{border-radius:16px;background:#7ddf2f;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 9px #000,inset 5px 14px 0 #b4f56a,inset -5px -15px 0 #49a012,3px 5px 2px #0005}
+.oSkin[data-kind="02"]{background:#24e5e5}
+.oSkin[data-kind="04"],.oSkin[data-kind="05"]{background:#9a9a9a;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 9px #000,inset 5px 14px 0 #bbb,inset -5px -15px 0 #6b6b6b,3px 5px 2px #0005}
+.oSkin[data-kind="02"]{box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 9px #000,inset 5px 14px 0 #86ffff,inset -5px -15px 0 #0b9a9a,3px 5px 2px #0005}
+.oPanel{background:#002a6699;border-radius:14px}
+.oPanel.dark{background:#00205099}
+.oPanel.soft{background:#00336f8c}
+.oName,.oDesc{border:0;background:none;color:#fff;text-align:center;border-radius:20px;box-sizing:border-box}
+.oName{font:900 40px "Arial Black",Arial,sans-serif;padding:0 24px}
+.oName:not(:focus){color:transparent}
+.oDesc{font:28px/1.25 Arial,sans-serif;padding:58px 24px 10px;resize:none}
+.oDesc:focus,.oDesc:not(:placeholder-shown){padding-top:24px}
+.oDesc::placeholder{color:#fff;opacity:1}
+.oName:focus-visible,.oDesc:focus-visible{outline:4px solid #ffd83a}
+.oBar{border-radius:12px;background:#002257;overflow:hidden}
+.oFill{background:#4be01f;box-shadow:inset 0 12px 0 #fff5}.oFill.cyan{background:#12d5e8}
+.oSong,.oInfo{border-radius:22px;background:#985233;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 9px #000,inset 0 15px 0 #f2a04c;box-sizing:border-box}
+.oSong>*,.oInfo>*{position:absolute}
+.oInfo{z-index:2;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 9px #000,inset 0 15px 0 #f2a04c,0 0 0 3000px #0008}
+.oInfo[hidden]{display:none}
+.oEdit{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:0}
+.oEdBar{position:absolute;left:0;right:0;bottom:0;height:calc(251px*var(--k,1));background:#000000b8;border-top:1px solid #000}
+.oEdTop,.oEdLow,.oEdTop .oWord{pointer-events:none}
+.oEdTop>button,.oEdTop>input,.oEdLow button{pointer-events:auto}
+.oBoard.oEdTop{top:0;transform-origin:50% 0;transform:translateX(-50%) scale(var(--k,1))}
+.oBoard.oEdLow{top:auto;bottom:0;transform-origin:50% 100%;transform:translateX(-50%) scale(var(--k,1))}
+.oEdTop .oHot:disabled{opacity:.5;filter:saturate(.7) brightness(.85)}
+.oEdTop .oHot:disabled[aria-label=Undo],.oEdTop .oHot:disabled[aria-label=Redo]{visibility:hidden}
+.oParts2>*,.oTabs>*,.oLayer>*,.oLayer .oWord{position:absolute}
+.oLayer{opacity:.95}
+.oMode,.oCell{border-radius:14px;background:linear-gradient(#b0b0b0,#8e8e8e);box-shadow:inset 0 0 0 3px #ddd,inset 0 0 0 7px #111,inset 0 0 0 11px #ffffff22}
+.oMode[aria-pressed=true]{background:#25dede}
+.oMode[aria-label=Swipe][aria-pressed=true]{background:#7be02a}
+.oCell[aria-pressed=true]{background:#4a4a4a}
+.oMode .oPic{object-fit:contain}
+.oTab{border-radius:12px 12px 0 0;background:#8a8a8a66;box-shadow:inset 0 0 0 3px #cccccc88,inset 0 0 0 6px #0008;opacity:.75}
+.oTab[aria-pressed=true]{background:#3a3a3a;opacity:1}
+.oHot.oTab:hover:enabled,.oHot.oCell:hover:enabled,.oHot.oMode:hover:enabled{transform:none;filter:brightness(1.2)}
+.oLine{background:linear-gradient(#fff0,#fff,#fff0)}
+.oDot{border-radius:50%;background:#888}.oDot.on{background:#fff}
+.oSlide{appearance:none;-webkit-appearance:none;margin:0;background:none;cursor:pointer}
+.oSlide::-webkit-slider-runnable-track{height:20px;border:3px solid #fff;outline:2px solid #000;border-radius:12px;background:#0003}
+.oSlide::-moz-range-track{height:14px;border:3px solid #fff;outline:2px solid #000;border-radius:12px;background:#0003}
+.oSlide::-webkit-slider-thumb{-webkit-appearance:none;width:74px;height:74px;margin-top:-30px;border:0;background:url(main/assets/editor/thumb.svg) center/contain no-repeat}
+.oSlide::-moz-range-thumb{width:74px;height:74px;border:0;background:url(main/assets/editor/thumb.svg) center/contain no-repeat}
+.oSlide:focus-visible{outline:4px solid #ffd83a;border-radius:20px}
+.oPause{position:absolute;inset:0;background:#000b}
+.oInfo.oSheet{z-index:auto}
+.oSwatch{appearance:none;-webkit-appearance:none;border:3px solid #000;border-radius:12px;padding:0;background:none;overflow:hidden;cursor:pointer;box-shadow:3px 4px 0 #0005}
+.oSwatch::-webkit-color-swatch-wrapper{padding:0}.oSwatch::-webkit-color-swatch{border:0}.oSwatch::-moz-color-swatch{border:0}
+.oSwatch:disabled{opacity:.4;cursor:default}
+.oSwatch:focus-visible,.oId:focus-visible{outline:4px solid #ffd83a}
+.oShot{object-fit:cover;border:3px solid #000;box-sizing:border-box;filter:grayscale(1)}
+.oSongBox{background:#0005;border-radius:34px}.oSongBox>*,.oMine>*{position:absolute}
+.oMine{background:#0004;border-radius:20px}.oMine[hidden]{display:none}
+.oId{border:0;border-radius:14px;background:#0006;color:#fff;text-align:center;font:900 27px "Arial Black",Arial,sans-serif;box-sizing:border-box}
+.oId::placeholder{color:#7cb2ff}
+.oState{color:#fff;text-align:center;font:bold 20px Arial,sans-serif}
+.oCount{color:#fff;text-align:center;font:bold 18px Arial,sans-serif;text-shadow:0 0 4px #000,0 2px 0 #000;pointer-events:none;white-space:pre}
+.oSearch{border:0;border-radius:14px;background:#00235a;color:#fff;font:900 28px "Arial Black",Arial,sans-serif;padding:0 16px;box-sizing:border-box}
+.oSearch:focus-visible{outline:4px solid #ffd83a}
+.oRows{overflow:auto;padding-bottom:30px;box-sizing:border-box;background:#a1582c;scrollbar-width:thin;scrollbar-color:#6b3714 transparent}
+.oEntry{position:relative;height:181px;box-sizing:border-box;border-bottom:2px solid #6b3714}
+.oEntry:nth-child(even){background:#c2723e}
+.oEmpty{position:relative;height:200px}
+.oNum{border-radius:12px;background:#12dede;border:4px solid #fff;outline:0;box-shadow:inset 0 0 0 4px #000,2px 4px 0 #0005;box-sizing:border-box}
+.oNum>*{margin:-3px 0 0 -3px}
+.oCorner{position:absolute;width:calc(184px*var(--k,1));pointer-events:none}
+.oCorner.bl{left:0;bottom:0}.oCorner.br{right:0;bottom:0;transform:scaleX(-1)}.oCorner.tl{left:0;top:0;transform:scaleY(-1)}
+.oHide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.oHome{display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;flex:1}
+.oHome .oBtn{width:min(380px,100%)}
+.oRow{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.oSmall{margin:0;opacity:.85;text-align:center}
+.oInput{font:16px Arial,sans-serif;padding:10px 12px;min-height:44px;border:2px solid #fff;border-radius:10px;background:#001233;color:#fff;min-width:0;flex:1}
+.oList{display:flex;flex-direction:column;gap:6px;flex:1}
+.oItem{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#a9531d;border-radius:10px;padding:10px 14px}
+.oItem:nth-child(even){background:#cb6c2e}
+.oGrow{flex:1;min-width:180px;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.oGrow b{font:900 18px "Arial Black",Arial,sans-serif;color:#ffe14a;text-shadow:0 2px 0 #000}
+.oField{display:flex;align-items:center;gap:14px}
+.oField span{width:120px}
+.oField input[type=color]{width:80px;height:44px}
+.oBox:has(.o-editor){overflow:hidden}
+.o-editor{max-width:none;height:100%;gap:10px}
+.oCanvas{flex:1;width:100%;min-height:120px;border:3px solid #fff;border-radius:10px;touch-action:none;cursor:crosshair}
+.oParts{display:flex;gap:6px;overflow-x:auto;padding:6px}
+.oPart{flex:none;width:54px;height:54px;padding:4px;border:2px solid #fff6;border-radius:10px;background:#0006;cursor:pointer}
+.oPart canvas{width:100%;height:100%}
+.oPart[aria-pressed=true]{border-color:#ffd83a;background:#fff4}
+.oNote{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:90%;padding:10px 20px;border-radius:99px;background:#000d;font-weight:bold;opacity:0;pointer-events:none;transition:opacity .2s;z-index:2}
+.oNote.on{opacity:1}
+.list{cursor:grab;touch-action:none;outline:none}
+.list:active{cursor:grabbing}
+.ach:not(.done) .isDone,.ach.done .isLocked{display:none}
+.ach:not(.done) image:not(.isLocked){opacity:.6}
+.slider{cursor:pointer;touch-action:none;outline:none}
+.slider:focus-visible .knob{filter:brightness(1.3) drop-shadow(0 0 8px #fff)}
+[role=checkbox][aria-checked=true] .off,[role=checkbox][aria-checked=false] .on{display:none}
+.status{position:absolute;left:50%;bottom:4px;transform:translate(-50%,6px);padding:3px 12px;border-radius:99px;background:#1c0030d9;color:#fff;font-size:clamp(11px,1.6vmin,15px);font-weight:bold;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .18s,transform .18s}
+.status.on{opacity:1;transform:translate(-50%,0)}
+/* Small, gentle motion runs for everyone; big movements only if motion is allowed */
+.particle{position:absolute;opacity:0;animation:rise var(--t) linear var(--d) infinite;will-change:transform,opacity}
+@keyframes rise{0%{transform:translate(0,0) rotate(0);opacity:0}12%{opacity:var(--o)}65%{opacity:var(--o)}100%{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+.play-glow{left:36.96%;top:23.06%;width:27.83%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,#d8ff5ad9,#8dff3a59 50%,#8dff3a00);animation:glow 1.2s ease-in-out infinite alternate;will-change:transform,opacity}
+@keyframes glow{from{opacity:.3;transform:scale(.92)}to{opacity:.75;transform:scale(1.08)}}
+.shine{transform:translateX(-70px)}
+/* Nothing behind a full-screen page needs to move */
+.covered,.covered *{animation-play-state:paused!important}
+#menu .hit{transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+ .logo-drop{animation:logoDrop .8s cubic-bezier(.3,1.5,.6,1) backwards}
+ #menu .hit{animation:popIn .45s cubic-bezier(.3,1.7,.6,1) var(--delay,0s) backwards}
+}
+@keyframes logoDrop{from{transform:translateY(-32%);opacity:0}}
+@keyframes popIn{from{transform:scale(.2);opacity:0}}
+@media(prefers-reduced-motion:reduce){.hit image,.corner,.status,.gBox canvas{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="game" aria-label="DashGeo main menu">
+<div class="menu" id="menu">
+<!-- Moving parts are separate layers, so the graphics card slides them without redrawing the menu -->
+<div class="moving-bg"></div>
+<div class="vignette"></div>
+<div id="particles"></div>
+<div class="moving-ground"></div>
+<div class="play-glow"></div>
+<div class="logo-drop"><svg class="logo" viewBox="0 0 345 219" aria-hidden="true">
+ <image href="main/assets/brand/DashGeo.png" x="38" y="18" width="273" height="45" preserveAspectRatio="xMidYMid meet"/>
+ <g mask="url(#logoMask)"><rect class="shine" id="shine" x="0" y="18" width="38" height="45" fill="url(#shineFill)"/></g>
+</svg></div>
+<svg class="play-pulse" viewBox="0 0 345 219" role="group" aria-label="Play"><g class="hit" onclick="openWindow('levels')" tabindex="0" role="button" aria-label="Play">
+ <rect class="hover" x="142" y="65" width="67" height="68" rx="5"/>
+ <image href="main/assets/play.png" x="145" y="65" width="61" height="67" preserveAspectRatio="xMidYMid meet"/>
+</g></svg>
+<svg viewBox="0 0 345 219" role="group" aria-label="DashGeo menu">
+<defs>
+ <linearGradient id="green" x2="0" y2="1"><stop stop-color="#c7ff6a"/><stop offset=".48" stop-color="#80d83e"/><stop offset="1" stop-color="#398b31"/></linearGradient>
+ <linearGradient id="button" x2="0" y2="1"><stop stop-color="#a8f05a"/><stop offset="1" stop-color="#317b35"/></linearGradient>
+ <linearGradient id="orb" x2="0" y2="1"><stop stop-color="#f3ff8b"/><stop offset=".55" stop-color="#b8e84a"/><stop offset="1" stop-color="#538f2c"/></linearGradient>
+ <radialGradient id="playGlow"><stop stop-color="#d8ff5a" stop-opacity=".85"/><stop offset=".5" stop-color="#8dff3a" stop-opacity=".35"/><stop offset="1" stop-color="#8dff3a" stop-opacity="0"/></radialGradient>
+ <linearGradient id="shineFill"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="groundLine" gradientUnits="userSpaceOnUse" x1="0" x2="345" y1="0" y2="0"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".25" stop-color="#fff"/><stop offset=".75" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <mask id="logoMask" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="38" y="18" width="273" height="45"><image href="main/assets/brand/DashGeo.png" x="38" y="18" width="273" height="45" preserveAspectRatio="xMidYMid meet"/></mask>
+ <linearGradient id="levelShade" x2="0" y2="1"><stop stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>
+ <linearGradient id="levelLine" gradientUnits="userSpaceOnUse" x1="0" x2="1468" y1="0" y2="0"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="kitShade" x2="0" y2="1"><stop stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></linearGradient>
+ <linearGradient id="kitLine"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.4"/><feOffset dy="2"/><feComponentTransfer><feFuncA type="linear" slope=".8"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<!-- Character sprite: place character.png in main/assets/ -->
+<g class="hit" onclick="openWindow('kit')" tabindex="0" role="button" aria-label="Character Select">
+ <rect class="hover" x="87" y="78" width="39" height="48" rx="4"/>
+ <image href="main/assets/character.png" x="88" y="76" width="37" height="53" preserveAspectRatio="xMidYMid meet"/>
+ <text x="48" y="148" font-size="7" fill="#fff" font-family="Arial" stroke="#001a4d" stroke-width="1.2" stroke-linejoin="round" paint-order="stroke">Character Select</text>
+</g>
+<g class="hit" onclick="ONLINE.open()" tabindex="0" role="button" aria-label="Online levels">
+ <rect class="hover" x="217" y="77" width="61" height="47" rx="4"/>
+ <image href="main/assets/online.png" x="216" y="78" width="65" height="39" preserveAspectRatio="xMidYMid meet"/>
+</g>
+<rect y="156.5" width="345" height="1" fill="url(#groundLine)"/>
+<!-- four circular buttons -->
+<g class="hit" onclick="openWindow('achievements')" tabindex="0" role="button" aria-label="Achievements">
+ <image href="main/assets/achievements.png" x="107" y="173" width="28" height="28" preserveAspectRatio="xMidYMid meet"/>
+</g>
+<g class="hit" id="settingsButton" onclick="openWindow('settings')" tabindex="0" role="button" aria-label="Settings">
+ <image href="main/assets/settings.png" x="144" y="173" width="28" height="28" preserveAspectRatio="xMidYMid meet"/>
+</g>
+<g class="hit" onclick="openWindow('stats')" tabindex="0" role="button" aria-label="Statistics">
+ <image href="main/assets/stats.png" x="179" y="173" width="28" height="28" preserveAspectRatio="xMidYMid meet"/>
+</g>
+<g class="hit" onclick="openLink('Newgrounds')" tabindex="0" role="button" aria-label="Newgrounds">
+ <image href="main/assets/newgrounds.png" x="214" y="173" width="28" height="28" preserveAspectRatio="xMidYMid meet"/>
+</g>
+<!-- Bottom-left corner links and credit -->
+<g transform="translate(0 178.3) scale(.235)">
+ <g class="hit corner" onclick="openLink('Twitter')" tabindex="0" role="button" aria-label="Twitter">
+  <rect x="50" y="11" width="55" height="55" rx="10" fill="#1d9bf0" stroke="#000" stroke-width="6"/><rect x="50" y="11" width="55" height="55" rx="10" fill="none" stroke="#fff" stroke-width="2.5"/>
+  <g transform="translate(61.5 22.5) scale(1.333)"><path fill="#fff" d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/></g>
+ </g>
+ <g class="hit corner" onclick="openLink('YouTube')" tabindex="0" role="button" aria-label="YouTube">
+  <rect x="117" y="11" width="55" height="55" rx="10" fill="#ff0000" stroke="#000" stroke-width="6"/><rect x="117" y="11" width="55" height="55" rx="10" fill="none" stroke="#fff" stroke-width="2.5"/>
+  <g transform="translate(128.5 22.5) scale(1.333)"><path fill="#fff" d="M4 2L22 12L4 22Z"/></g>
+ </g>
+ <g class="hit corner" onclick="openLink('TikTok')" tabindex="0" role="button" aria-label="TikTok">
+  <rect x="184" y="11" width="55" height="55" rx="10" fill="#111" stroke="#000" stroke-width="6"/><rect x="184" y="11" width="55" height="55" rx="10" fill="none" stroke="#fff" stroke-width="2.5"/>
+  <g transform="translate(195.5 22.5) scale(1.333)"><g transform="translate(-.9 -.7)"><path fill="#25f4ee" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></g><g transform="translate(.9 .7)"><path fill="#fe2c55" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></g><path fill="#fff" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></g>
+ </g>
+ <g class="hit corner" onclick="openLink('GitHub')" tabindex="0" role="button" aria-label="GitHub">
+  <rect x="251" y="11" width="55" height="55" rx="10" fill="#111" stroke="#000" stroke-width="6"/><rect x="251" y="11" width="55" height="55" rx="10" fill="none" stroke="#fff" stroke-width="2.5"/>
+  <g transform="translate(262.5 22.5) scale(1.333)"><path fill="#fff" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></g>
+ </g>
+ <g class="hit corner" onclick="openLink('Discord')" tabindex="0" role="button" aria-label="Discord">
+  <rect x="251" y="78" width="55" height="55" rx="10" fill="#5865f2" stroke="#000" stroke-width="6"/><rect x="251" y="78" width="55" height="55" rx="10" fill="none" stroke="#fff" stroke-width="2.5"/>
+  <g transform="translate(262.5 89.5) scale(1.333)"><path fill="#fff" d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 00.031.056 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028 14.09 14.09 0 001.226-1.994.076.076 0 00-.042-.106 13.1 13.1 0 01-1.872-.892.077.077 0 01-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 01.078-.011c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 01.079.01c.12.099.246.198.373.292a.077.077 0 01-.007.128 12.3 12.3 0 01-1.873.891.077.077 0 00-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 00.084.029 19.84 19.84 0 006.002-3.03.077.077 0 00.032-.055c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.028zM8.02 15.33c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.332-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.332-.946 2.418-2.157 2.418z"/></g>
+ </g>
+ <g class="hit" onclick="openLink('RobTop')" tabindex="0" role="button" aria-label="RobTop">
+  <image href="credits/roptop.png" x="47" y="78" width="177" height="62" style="image-rendering:auto" preserveAspectRatio="xMidYMid meet"/>
+ </g>
+ <text x="5" y="163" font-size="18.5" textLength="359" lengthAdjust="spacingAndGlyphs" font-family="Arial,sans-serif" fill="#fff" fill-opacity=".6">© 2026 RobTop Games · geometrydash.com</text>
+</g>
+</svg>
+</div>
+<svg class="overlay" viewBox="0 0 345 219" role="group" aria-label="Overlay">
+<!-- Settings window. Every <image> is a PNG in main/assets/settings/; a drawn stand-in shows while a file is missing -->
+<g id="settings" class="win" role="dialog" aria-modal="true" aria-label="Settings" style="display:none">
+ <rect class="block winDim" width="345" height="219" fill="#000" fill-opacity=".35"/>
+ <g class="winBody"><g transform="translate(-18.9 0) scale(.26)">
+  <rect x="270" y="140" width="935" height="565" fill="#000" fill-opacity=".72"/>
+  <g class="slot"><image href="main/assets/settings/panel.png" x="228" y="0" width="1016" height="782" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><path d="M333 0V60M1138 0V60" stroke="#ddd" stroke-width="10" stroke-dasharray="16 6"/><g stroke="#000" stroke-width="4"><rect x="248" y="140" width="32" height="570" fill="#7de02d"/><rect x="1195" y="140" width="32" height="570" fill="#7de02d"/><rect x="232" y="64" width="1010" height="82" fill="#8be83a"/><rect x="232" y="64" width="70" height="82" fill="#2ee6e6"/><rect x="1170" y="64" width="72" height="82" fill="#2ee6e6"/><rect x="240" y="700" width="994" height="36" fill="#2ee6e6"/><rect x="310" y="700" width="855" height="68" fill="#8be83a"/><rect x="675" y="700" width="124" height="80" fill="#2ee6e6"/></g></g></g>
+  <g class="slot"><image href="main/assets/settings/title.png" x="576" y="76" width="326" height="52" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><text x="739" y="122" text-anchor="middle" font-size="54" font-family="'Arial Black',Impact,sans-serif" font-weight="900" fill="#fff" stroke="#000" stroke-width="7.7" paint-order="stroke" stroke-linejoin="round">Settings</text></g></g>
+  <g class="hit corner" onclick="openWindow('accountWin')" tabindex="0" role="button" aria-label="Account"><g class="slot"><image href="main/assets/settings/account.png" x="324" y="175" width="400" height="80" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><rect x="327" y="178" width="394" height="74" rx="12" fill="#7de02d" stroke="#fff" stroke-width="4"/><text x="524.0" y="228.6" text-anchor="middle" font-size="36.800000000000004" font-family="'Arial Black',Impact,sans-serif" font-weight="900" fill="#ffd83a" stroke="#000" stroke-width="5.3" paint-order="stroke" stroke-linejoin="round">Account</text></g></g></g>
+  <g class="hit corner" onclick="openWindow('howtoWin')" tabindex="0" role="button" aria-label="How To Play"><g class="slot"><image href="main/assets/settings/howtoplay.png" x="748" y="175" width="400" height="80" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><rect x="751" y="178" width="394" height="74" rx="12" fill="#7de02d" stroke="#fff" stroke-width="4"/><text x="948.0" y="228.6" text-anchor="middle" font-size="36.800000000000004" font-family="'Arial Black',Impact,sans-serif" font-weight="900" fill="#ffd83a" stroke="#000" stroke-width="5.3" paint-order="stroke" stroke-linejoin="round">How To Play</text></g></g></g>
+  <g class="hit corner" onclick="openWindow('optionsWin')" tabindex="0" role="button" aria-label="Options"><g class="slot"><image href="main/assets/settings/options.png" x="324" y="278" width="400" height="80" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><rect x="327" y="281" width="394" height="74" rx="12" fill="#7de02d" stroke="#fff" stroke-width="4"/><text x="524.0" y="331.6" text-anchor="middle" font-size="36.800000000000004" font-family="'Arial Black',Impact,sans-serif" font-weight="900" fill="#ffd83a" stroke="#000" stroke-width="5.3" paint-order="stroke" stroke-linejoin="round">Options</text></g></g></g>
+  <g class="hit corner" onclick="openWindow('graphicsWin')" tabindex="0" role="button" aria-label="Graphics"><g class="slot"><image href="main/assets/settings/graphics.png" x="748" y="278" width="400" height="80" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><rect x="751" y="281" width="394" height="74" rx="12" fill="#7de02d" stroke="#fff" stroke-width="4"/><text x="948.0" y="331.6" text-anchor="middle" font-size="36.800000000000004" font-family="'Arial Black',Impact,sans-serif" font-weight="900" fill="#ffd83a" stroke="#000" stroke-width="5.3" paint-order="stroke" stroke-linejoin="round">Graphics</text></g></g></g>
+  <g class="hit corner" onclick="openWindow('rateWin')" tabindex="0" role="button" aria-label="Rate"><g class="slot"><image href="main/assets/settings/rate.png" x="326" y="377" width="257" height="82" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><rect x="329" y="380" width="251" height="76" rx="12" fill="#7de02d" stroke="#fff" stroke-width="4"/><text x="454.5" y="431.94" text-anchor="middle" font-size="37.72" font-family="'Arial Black',Impact,sans-serif" font-weight="900" fill="#ffd83a" stroke="#000" stroke-width="5.4" paint-order="stroke" stroke-linejoin="round">Rate</text></g></g></g>
+  <g class="hit corner" onclick="openWindow('songsWin')" tabindex="0" role="button" aria-label="Songs"><g class="slot"><image href="main/assets/settings/songs.png" x="608" y="377" width="257" height="82" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><rect x="611" y="380" width="251" height="76" rx="12" fill="#7de02d" stroke="#fff" stroke-width="4"/><text x="736.5" y="431.94" text-anchor="middle" font-size="37.72" font-family="'Arial Black',Impact,sans-serif" font-weight="900" fill="#ffd83a" stroke="#000" stroke-width="5.4" paint-order="stroke" stroke-linejoin="round">Songs</text></g></g></g>
+  <g class="hit corner" onclick="openWindow('support')" tabindex="0" role="button" aria-label="Help"><g class="slot"><image href="main/assets/settings/help.png" x="889" y="377" width="257" height="82" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><rect x="892" y="380" width="251" height="76" rx="12" fill="#7de02d" stroke="#fff" stroke-width="4"/><text x="1017.5" y="431.94" text-anchor="middle" font-size="37.72" font-family="'Arial Black',Impact,sans-serif" font-weight="900" fill="#ffd83a" stroke="#000" stroke-width="5.4" paint-order="stroke" stroke-linejoin="round">Help</text></g></g></g>
+  <g class="slot"><image href="main/assets/settings/label-music.png" x="636" y="486" width="200" height="40" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><text x="736" y="517" text-anchor="middle" font-size="32" font-family="'Arial Black',Impact,sans-serif" font-weight="900" fill="#fff" stroke="#000" stroke-width="4.6" paint-order="stroke" stroke-linejoin="round">Music</text></g></g>
+  <g class="slider" id="musicSlider" tabindex="0" role="slider" aria-label="Music volume" aria-valuemin="0" aria-valuemax="100">
+   <rect x="462" y="519" width="578" height="64" fill="transparent"/>
+   <g class="slot"><image href="main/assets/settings/slider-bar.png" x="490" y="538" width="522" height="26" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><rect x="492" y="540" width="518" height="22" rx="11" fill="#222" stroke="#f0c020" stroke-width="3"/></g></g>
+   <clipPath id="musicClip"><rect x="490" y="538" width="522" height="26"/></clipPath>
+   <g clip-path="url(#musicClip)"><g class="slot"><image href="main/assets/settings/slider-fill.png" x="490" y="538" width="522" height="26" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><rect x="495" y="543" width="512" height="16" rx="8" fill="#10a8ff"/></g></g></g>
+   <g class="knob"><g class="slot"><image href="main/assets/settings/slider-knob.png" x="-31" y="520" width="62" height="62" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><circle cx="0" cy="551" r="28" fill="#c79a2a" stroke="#ffe14a" stroke-width="4"/></g></g></g>
+  </g>
+  <g class="slot"><image href="main/assets/settings/label-sfx.png" x="636" y="583" width="200" height="40" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><text x="736" y="614" text-anchor="middle" font-size="32" font-family="'Arial Black',Impact,sans-serif" font-weight="900" fill="#fff" stroke="#000" stroke-width="4.6" paint-order="stroke" stroke-linejoin="round">SFX</text></g></g>
+  <g class="slider" id="sfxSlider" tabindex="0" role="slider" aria-label="SFX volume" aria-valuemin="0" aria-valuemax="100">
+   <rect x="462" y="616" width="578" height="64" fill="transparent"/>
+   <g class="slot"><image href="main/assets/settings/slider-bar.png" x="490" y="635" width="522" height="26" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><rect x="492" y="637" width="518" height="22" rx="11" fill="#222" stroke="#f0c020" stroke-width="3"/></g></g>
+   <clipPath id="sfxClip"><rect x="490" y="635" width="522" height="26"/></clipPath>
+   <g clip-path="url(#sfxClip)"><g class="slot"><image href="main/assets/settings/slider-fill.png" x="490" y="635" width="522" height="26" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><rect x="495" y="640" width="512" height="16" rx="8" fill="#10a8ff"/></g></g></g>
+   <g class="knob"><g class="slot"><image href="main/assets/settings/slider-knob.png" x="-31" y="617" width="62" height="62" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><circle cx="0" cy="648" r="28" fill="#c79a2a" stroke="#ffe14a" stroke-width="4"/></g></g></g>
+  </g>
+  <g class="slot"><image href="main/assets/settings/label-menumusic.png" x="1048" y="492" width="100" height="52" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><text x="1098" y="512" text-anchor="middle" font-size="19" font-family="'Arial Black',Impact,sans-serif" font-weight="900" fill="#fff" stroke="#000" stroke-width="2.7" paint-order="stroke" stroke-linejoin="round">Menu</text><text x="1098" y="538" text-anchor="middle" font-size="19" font-family="'Arial Black',Impact,sans-serif" font-weight="900" fill="#fff" stroke="#000" stroke-width="2.7" paint-order="stroke" stroke-linejoin="round">Music</text></g></g>
+  <g class="hit corner" onclick="openWindow('creditsWin')" tabindex="0" role="button" aria-label="Credits"><image href="main/assets/windows/credits.png" x="300" y="543" width="150" height="64" preserveAspectRatio="xMidYMid meet"/></g>
+  <g class="hit corner" id="menuMusic" onclick="setMusic(!musicOn)" tabindex="0" role="checkbox" aria-label="Menu Music">
+   <g class="slot off"><image href="main/assets/settings/check-off.png" x="1066" y="546" width="64" height="62" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><rect x="1070" y="550" width="55" height="54" rx="6" fill="#888" stroke="#000" stroke-width="3"/></g></g>
+   <g class="slot on"><image href="main/assets/settings/check-on.png" x="1066" y="546" width="64" height="62" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><rect x="1070" y="550" width="55" height="54" rx="6" fill="#888" stroke="#000" stroke-width="3"/><path d="M1076 578L1093 596L1124 552" fill="none" stroke="#5ee02d" stroke-width="12"/></g></g>
+  </g>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><g class="slot"><image href="main/assets/settings/back.png" x="3" y="4" width="21" height="24" preserveAspectRatio="none" onerror="this.parentNode.classList.add('nofile')"/><g class="fallback"><path d="M5 16L22 6V26Z" fill="#f07aff" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></g></g></g>
+</g>
+<!-- Help, Stats and Achievements windows -->
+<g id="support" class="win" role="dialog" aria-modal="true" aria-label="Support" style="display:none">
+ <rect class="block winDim" width="345" height="219" fill="#000" fill-opacity=".35"/>
+ <g class="winBody"><g transform="translate(-18.9 0) scale(.26)">
+  <rect x="270" y="140" width="935" height="565" fill="#000" fill-opacity=".72"/>
+  <g class="hit corner" onclick="openWindow('linksWin')" tabindex="0" role="button" aria-label="Links"><image href="main/assets/windows/links.png" x="325" y="190" width="250" height="88" preserveAspectRatio="none"/></g>
+  <g class="hit corner" onclick="openLink('Discord')" tabindex="0" role="button" aria-label="Contact"><image href="main/assets/windows/contact.png" x="611" y="190" width="250" height="88" preserveAspectRatio="none"/></g>
+  <g class="hit corner" onclick="openWindow('notesWin')" tabindex="0" role="button" aria-label="Notes"><image href="main/assets/windows/notes.png" x="897" y="190" width="250" height="88" preserveAspectRatio="none"/></g>
+  <g role="img" aria-label="Developed by RobTop"><image href="main/assets/windows/developed-by.png" x="505" y="352" width="190" height="39" preserveAspectRatio="xMidYMid meet"/><image href="credits/roptop.png" x="715" y="332" width="250" height="78" preserveAspectRatio="xMidYMid meet"/></g>
+  <g role="img" aria-label="Developer: Moroccan wave"><image href="main/assets/windows/developer.png" x="505" y="468" width="190" height="40" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/windows/developer-name.png" x="715" y="462" width="270" height="50" preserveAspectRatio="xMidYMid meet"/></g>
+  <image href="main/assets/windows/disclaimer.png" x="366" y="566" width="740" height="32" preserveAspectRatio="xMidYMid meet" role="img" aria-label="DashGeo not associated with RobTop Games"/>
+  <g class="hit corner" id="lowDetail" onclick="setLowDetail(!lowDetail)" tabindex="0" role="checkbox" aria-checked="false" aria-label="Low Detail Mode">
+   <g class="off"><image href="main/assets/settings/check-off.png" x="300" y="618" width="64" height="62" preserveAspectRatio="xMidYMid meet"/></g><g class="on"><image href="main/assets/settings/check-on.png" x="300" y="618" width="64" height="62" preserveAspectRatio="xMidYMid meet"/></g>
+  </g>
+  <image href="main/assets/windows/low-detail.png" x="384" y="633" width="282" height="32" preserveAspectRatio="xMinYMid meet"/>
+  <g class="hit corner" onclick="openWindow('reqWin')" tabindex="0" role="button" aria-label="Req"><image href="main/assets/windows/req.png" x="1072" y="615" width="100" height="68" preserveAspectRatio="none"/></g>
+  <image href="main/assets/settings/panel.png" x="228" y="0" width="1016" height="782" preserveAspectRatio="none" pointer-events="none"/>
+  <image href="main/assets/windows/support-title.png" x="573.0" y="74" width="326" height="56" preserveAspectRatio="xMidYMid meet"/>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><image href="main/assets/settings/back.png" x="3" y="4" width="21" height="24" preserveAspectRatio="xMidYMid meet"/></g>
+</g>
+<g id="stats" class="win" role="dialog" aria-modal="true" aria-label="Stats" style="display:none">
+ <rect class="block winDim" width="345" height="219" fill="#000" fill-opacity=".35"/>
+ <g class="winBody"><g transform="translate(-18.9 0) scale(.26)">
+  <rect x="266" y="118" width="943" height="600" fill="#a9531d"/>
+  <clipPath id="statsListClip"><rect x="266" y="146" width="943" height="552"/></clipPath>
+  <g class="list" id="statsList" clip-path="url(#statsListClip)" tabindex="0" role="list" aria-label="Stats" data-height="618">
+   <rect x="266" y="146" width="943" height="552" fill="#cb6c2e"/>
+   <g class="listBody">
+    <g role="listitem" data-stat="jumps" data-label="Total Jumps"><rect x="266" y="146" width="943" height="103.5" fill="#a9531d"/><rect x="266" y="247" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/stat-jumps.png" x="314" y="178" width="560" height="38" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1162" data-mid="197" data-size="40"></g></g>
+    <g role="listitem" data-stat="attempts" data-label="Total Attempts"><rect x="266" y="249" width="943" height="103.5" fill="#cb6c2e"/><rect x="266" y="350" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/stat-attempts.png" x="314" y="281" width="560" height="38" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1162" data-mid="300" data-size="40"></g></g>
+    <g role="listitem" data-stat="levels" data-label="Completed Levels"><rect x="266" y="352" width="943" height="103.5" fill="#a9531d"/><rect x="266" y="453" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/stat-levels.png" x="314" y="384" width="560" height="38" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1162" data-mid="403" data-size="40"></g></g>
+    <g role="listitem" data-stat="deaths" data-label="Total Deaths"><rect x="266" y="455" width="943" height="103.5" fill="#cb6c2e"/><rect x="266" y="556" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/stat-deaths.png" x="314" y="487" width="560" height="38" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1162" data-mid="506" data-size="40"></g></g>
+    <g role="listitem" data-stat="coins" data-label="Total Secret Coins"><rect x="266" y="558" width="943" height="103.5" fill="#a9531d"/><rect x="266" y="659" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/stat-coins.png" x="314" y="590" width="560" height="38" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1162" data-mid="609" data-size="40"></g></g>
+    <g role="listitem" data-stat="unlocked" data-label="Achievements"><rect x="266" y="661" width="943" height="103.5" fill="#cb6c2e"/><rect x="266" y="762" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/stat-unlocked.png" x="314" y="693" width="560" height="38" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1162" data-mid="712" data-size="40"></g></g>
+   </g>
+  </g>
+  <image href="main/assets/settings/panel.png" x="228" y="0" width="1016" height="782" preserveAspectRatio="none" pointer-events="none"/>
+  <image href="main/assets/windows/stats-title.png" x="573.0" y="74" width="326" height="56" preserveAspectRatio="xMidYMid meet"/>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><image href="main/assets/settings/back.png" x="3" y="4" width="21" height="24" preserveAspectRatio="xMidYMid meet"/></g>
+</g>
+<g id="achievements" class="win" role="dialog" aria-modal="true" aria-label="Achievements" style="display:none">
+ <rect class="block winDim" width="345" height="219" fill="#000" fill-opacity=".35"/>
+ <g class="winBody"><g transform="translate(-18.9 0) scale(.26)">
+  <rect x="266" y="118" width="943" height="600" fill="#a9531d"/>
+  <clipPath id="achListClip"><rect x="266" y="146" width="943" height="552"/></clipPath>
+  <g class="list" id="achList" clip-path="url(#achListClip)" tabindex="0" role="list" aria-label="Achievements" data-height="1100">
+   <rect x="266" y="146" width="943" height="552" fill="#cb6c2e"/>
+   <g class="listBody">
+    <g role="listitem" class="ach" data-ach="jump1" data-label="First Jump, jump 1 time"><rect x="266" y="146" width="943" height="110.5" fill="#a9531d"/><rect x="266" y="254" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/lock.png" x="308" y="168" width="58" height="66" preserveAspectRatio="xMidYMid meet" class="isLocked"/><image href="main/assets/windows/done.png" x="305" y="169" width="64" height="64" preserveAspectRatio="xMidYMid meet" class="isDone"/><image href="main/assets/windows/ach-jump1.png" x="394" y="164" width="540" height="74" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1168" data-mid="201" data-size="32"></g></g>
+    <g role="listitem" class="ach" data-ach="jump100" data-label="Hopper, jump 100 times"><rect x="266" y="256" width="943" height="110.5" fill="#cb6c2e"/><rect x="266" y="364" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/lock.png" x="308" y="278" width="58" height="66" preserveAspectRatio="xMidYMid meet" class="isLocked"/><image href="main/assets/windows/done.png" x="305" y="279" width="64" height="64" preserveAspectRatio="xMidYMid meet" class="isDone"/><image href="main/assets/windows/ach-jump100.png" x="394" y="274" width="540" height="74" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1168" data-mid="311" data-size="32"></g></g>
+    <g role="listitem" class="ach" data-ach="jump1000" data-label="Kangaroo, jump 1000 times"><rect x="266" y="366" width="943" height="110.5" fill="#a9531d"/><rect x="266" y="474" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/lock.png" x="308" y="388" width="58" height="66" preserveAspectRatio="xMidYMid meet" class="isLocked"/><image href="main/assets/windows/done.png" x="305" y="389" width="64" height="64" preserveAspectRatio="xMidYMid meet" class="isDone"/><image href="main/assets/windows/ach-jump1000.png" x="394" y="384" width="540" height="74" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1168" data-mid="421" data-size="32"></g></g>
+    <g role="listitem" class="ach" data-ach="try1" data-label="Here We Go, start 1 attempt"><rect x="266" y="476" width="943" height="110.5" fill="#cb6c2e"/><rect x="266" y="584" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/lock.png" x="308" y="498" width="58" height="66" preserveAspectRatio="xMidYMid meet" class="isLocked"/><image href="main/assets/windows/done.png" x="305" y="499" width="64" height="64" preserveAspectRatio="xMidYMid meet" class="isDone"/><image href="main/assets/windows/ach-try1.png" x="394" y="494" width="540" height="74" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1168" data-mid="531" data-size="32"></g></g>
+    <g role="listitem" class="ach" data-ach="try50" data-label="Persistent, start 50 attempts"><rect x="266" y="586" width="943" height="110.5" fill="#a9531d"/><rect x="266" y="694" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/lock.png" x="308" y="608" width="58" height="66" preserveAspectRatio="xMidYMid meet" class="isLocked"/><image href="main/assets/windows/done.png" x="305" y="609" width="64" height="64" preserveAspectRatio="xMidYMid meet" class="isDone"/><image href="main/assets/windows/ach-try50.png" x="394" y="604" width="540" height="74" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1168" data-mid="641" data-size="32"></g></g>
+    <g role="listitem" class="ach" data-ach="die1" data-label="Ouch, crash 1 time"><rect x="266" y="696" width="943" height="110.5" fill="#cb6c2e"/><rect x="266" y="804" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/lock.png" x="308" y="718" width="58" height="66" preserveAspectRatio="xMidYMid meet" class="isLocked"/><image href="main/assets/windows/done.png" x="305" y="719" width="64" height="64" preserveAspectRatio="xMidYMid meet" class="isDone"/><image href="main/assets/windows/ach-die1.png" x="394" y="714" width="540" height="74" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1168" data-mid="751" data-size="32"></g></g>
+    <g role="listitem" class="ach" data-ach="die100" data-label="Never Give Up, crash 100 times"><rect x="266" y="806" width="943" height="110.5" fill="#a9531d"/><rect x="266" y="914" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/lock.png" x="308" y="828" width="58" height="66" preserveAspectRatio="xMidYMid meet" class="isLocked"/><image href="main/assets/windows/done.png" x="305" y="829" width="64" height="64" preserveAspectRatio="xMidYMid meet" class="isDone"/><image href="main/assets/windows/ach-die100.png" x="394" y="824" width="540" height="74" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1168" data-mid="861" data-size="32"></g></g>
+    <g role="listitem" class="ach" data-ach="win1" data-label="Complete Stereo Madness"><rect x="266" y="916" width="943" height="110.5" fill="#cb6c2e"/><rect x="266" y="1024" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/lock.png" x="308" y="938" width="58" height="66" preserveAspectRatio="xMidYMid meet" class="isLocked"/><image href="main/assets/windows/done.png" x="305" y="939" width="64" height="64" preserveAspectRatio="xMidYMid meet" class="isDone"/><image href="main/assets/windows/ach-win1.png" x="394" y="934" width="540" height="74" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1168" data-mid="971" data-size="32"></g></g>
+    <g role="listitem" class="ach" data-ach="win2" data-label="Complete Back On Track"><rect x="266" y="1026" width="943" height="110.5" fill="#a9531d"/><rect x="266" y="1134" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/lock.png" x="308" y="1048" width="58" height="66" preserveAspectRatio="xMidYMid meet" class="isLocked"/><image href="main/assets/windows/done.png" x="305" y="1049" width="64" height="64" preserveAspectRatio="xMidYMid meet" class="isDone"/><image href="main/assets/windows/ach-win2.png" x="394" y="1044" width="540" height="74" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1168" data-mid="1081" data-size="32"></g></g>
+    <g role="listitem" class="ach" data-ach="win3" data-label="Complete Polargeist"><rect x="266" y="1136" width="943" height="110.5" fill="#cb6c2e"/><rect x="266" y="1244" width="943" height="2" fill="#000" fill-opacity=".25"/><image href="main/assets/windows/lock.png" x="308" y="1158" width="58" height="66" preserveAspectRatio="xMidYMid meet" class="isLocked"/><image href="main/assets/windows/done.png" x="305" y="1159" width="64" height="64" preserveAspectRatio="xMidYMid meet" class="isDone"/><image href="main/assets/windows/ach-win3.png" x="394" y="1154" width="540" height="74" preserveAspectRatio="xMinYMid meet"/><g class="num" data-right="1168" data-mid="1191" data-size="32"></g></g>
+   </g>
+  </g>
+  <image href="main/assets/settings/panel.png" x="228" y="0" width="1016" height="782" preserveAspectRatio="none" pointer-events="none"/>
+  <image href="main/assets/windows/achievements-title.png" x="506.0" y="74" width="460" height="56" preserveAspectRatio="xMidYMid meet"/>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><image href="main/assets/settings/back.png" x="3" y="4" width="21" height="24" preserveAspectRatio="xMidYMid meet"/></g>
+</g>
+<g id="creditsWin" class="win" role="dialog" aria-modal="true" aria-label="Credits" style="display:none">
+ <rect class="block winDim" width="345" height="219" fill="#000" fill-opacity=".35"/>
+ <g class="winBody"><g transform="translate(-18.9 0) scale(.26)">
+  <rect x="270" y="140" width="935" height="565" fill="#000" fill-opacity=".85"/>
+  <image href="main/assets/windows/credit-original.png" x="556.0" y="182" width="360" height="36" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Original game by"/>
+  <g class="hit corner" onclick="openLink('RobTop')" tabindex="0" role="button" aria-label="RobTop website"><image href="credits/roptop.png" x="596" y="232" width="280" height="98" preserveAspectRatio="xMidYMid meet"/></g>
+  <image href="main/assets/windows/credit-owner.png" x="346.0" y="358" width="780" height="32" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Geometry Dash and its art belong to RobTop Games"/>
+  <image href="main/assets/windows/credit-made.png" x="571.0" y="436" width="330" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="DashGeo made by"/>
+  <image href="main/assets/windows/developer-name.png" x="601.0" y="482" width="270" height="50" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Moroccan wave"/>
+  <image href="main/assets/windows/credit-fan.png" x="416.0" y="560" width="640" height="28" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A fan project, not made by RobTop Games"/>
+  <image href="main/assets/windows/credit-thanks.png" x="526.0" y="618" width="420" height="48" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Thank you RobTop!"/>
+  <image href="main/assets/settings/panel.png" x="228" y="0" width="1016" height="782" preserveAspectRatio="none" pointer-events="none"/>
+  <image href="main/assets/windows/credits-title.png" x="573" y="74" width="326" height="56" preserveAspectRatio="xMidYMid meet"/>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><image href="main/assets/settings/back.png" x="3" y="4" width="21" height="24" preserveAspectRatio="xMidYMid meet"/></g>
+</g>
+<g id="accountWin" class="win" role="dialog" aria-modal="true" aria-label="Account" style="display:none">
+ <rect class="block winDim" width="345" height="219" fill="#000" fill-opacity=".35"/>
+ <g class="winBody"><g transform="translate(-18.9 0) scale(.26)">
+  <rect x="270" y="140" width="935" height="565" fill="#000" fill-opacity=".85"/>
+  <g class="hit corner" onclick="saveData()" tabindex="0" role="button" aria-label="Save data"><image href="main/assets/windows/btn-save.png" x="536" y="270" width="400" height="100" preserveAspectRatio="none"/></g>
+  <g class="hit corner" onclick="$('loadFile').click()" tabindex="0" role="button" aria-label="Load data"><image href="main/assets/windows/btn-load.png" x="536" y="440" width="400" height="100" preserveAspectRatio="none"/></g>
+  <image href="main/assets/settings/panel.png" x="228" y="0" width="1016" height="782" preserveAspectRatio="none" pointer-events="none"/>
+  <image href="main/assets/windows/title-account.png" x="506" y="74" width="460" height="56" preserveAspectRatio="xMidYMid meet"/>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><image href="main/assets/settings/back.png" x="3" y="4" width="21" height="24" preserveAspectRatio="xMidYMid meet"/></g>
+</g>
+<g id="howtoWin" class="win" role="dialog" aria-modal="true" aria-label="How To Play" style="display:none">
+ <rect class="block winDim" width="345" height="219" fill="#000" fill-opacity=".35"/>
+ <g class="winBody"><g transform="translate(-18.9 0) scale(.26)">
+  <rect x="270" y="140" width="935" height="565" fill="#000" fill-opacity=".85"/>
+  <image href="main/assets/windows/text-howto0.png" x="336" y="190" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Click, tap or press Space to jump"/>
+  <image href="main/assets/windows/text-howto1.png" x="336" y="272" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Jump over spikes and gaps"/>
+  <image href="main/assets/windows/text-howto2.png" x="336" y="354" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="One hit sends you back"/>
+  <image href="main/assets/windows/text-howto3.png" x="336" y="436" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Stay on the beat of the music"/>
+  <image href="main/assets/windows/text-howto4.png" x="336" y="518" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Press F for fullscreen, M for music"/>
+  <image href="main/assets/windows/text-howto5.png" x="336" y="600" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Press Esc to close a window"/>
+  <image href="main/assets/settings/panel.png" x="228" y="0" width="1016" height="782" preserveAspectRatio="none" pointer-events="none"/>
+  <image href="main/assets/windows/title-howto.png" x="506" y="74" width="460" height="56" preserveAspectRatio="xMidYMid meet"/>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><image href="main/assets/settings/back.png" x="3" y="4" width="21" height="24" preserveAspectRatio="xMidYMid meet"/></g>
+</g>
+<g id="optionsWin" class="win" role="dialog" aria-modal="true" aria-label="Options" style="display:none">
+ <rect class="block winDim" width="345" height="219" fill="#000" fill-opacity=".35"/>
+ <g class="winBody"><g transform="translate(-18.9 0) scale(.26)">
+  <rect x="270" y="140" width="935" height="565" fill="#000" fill-opacity=".85"/>
+  <g class="hit corner toggle" data-opt="bursts" onclick="toggleOption('bursts')" tabindex="0" role="checkbox" aria-checked="false" aria-label="Click Effects"><rect x="310" y="200" width="760" height="66" fill="transparent"/><g class="off"><image href="main/assets/settings/check-off.png" x="316" y="202" width="64" height="62" preserveAspectRatio="xMidYMid meet"/></g><g class="on"><image href="main/assets/settings/check-on.png" x="316" y="202" width="64" height="62" preserveAspectRatio="xMidYMid meet"/></g><image href="main/assets/windows/opt-bursts.png" x="410" y="212" width="640" height="42" preserveAspectRatio="xMinYMid meet"/></g>
+  <g class="hit corner toggle" data-opt="loop" onclick="toggleOption('loop')" tabindex="0" role="checkbox" aria-checked="false" aria-label="Repeat Menu Song"><rect x="310" y="340" width="760" height="66" fill="transparent"/><g class="off"><image href="main/assets/settings/check-off.png" x="316" y="342" width="64" height="62" preserveAspectRatio="xMidYMid meet"/></g><g class="on"><image href="main/assets/settings/check-on.png" x="316" y="342" width="64" height="62" preserveAspectRatio="xMidYMid meet"/></g><image href="main/assets/windows/opt-loop.png" x="410" y="352" width="640" height="42" preserveAspectRatio="xMinYMid meet"/></g>
+  <g class="hit corner toggle" data-opt="away" onclick="toggleOption('away')" tabindex="0" role="checkbox" aria-checked="false" aria-label="Pause Music When Away"><rect x="310" y="480" width="760" height="66" fill="transparent"/><g class="off"><image href="main/assets/settings/check-off.png" x="316" y="482" width="64" height="62" preserveAspectRatio="xMidYMid meet"/></g><g class="on"><image href="main/assets/settings/check-on.png" x="316" y="482" width="64" height="62" preserveAspectRatio="xMidYMid meet"/></g><image href="main/assets/windows/opt-away.png" x="410" y="492" width="640" height="42" preserveAspectRatio="xMinYMid meet"/></g>
+  <image href="main/assets/settings/panel.png" x="228" y="0" width="1016" height="782" preserveAspectRatio="none" pointer-events="none"/>
+  <image href="main/assets/windows/title-options.png" x="506" y="74" width="460" height="56" preserveAspectRatio="xMidYMid meet"/>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><image href="main/assets/settings/back.png" x="3" y="4" width="21" height="24" preserveAspectRatio="xMidYMid meet"/></g>
+</g>
+<g id="graphicsWin" class="win" role="dialog" aria-modal="true" aria-label="Graphics" style="display:none">
+ <rect class="block winDim" width="345" height="219" fill="#000" fill-opacity=".35"/>
+ <g class="winBody"><g transform="translate(-18.9 0) scale(.26)">
+  <rect x="270" y="140" width="935" height="565" fill="#000" fill-opacity=".85"/>
+  <g class="hit corner toggle" data-opt="low" onclick="toggleOption('low')" tabindex="0" role="checkbox" aria-checked="false" aria-label="Low Detail Mode"><rect x="310" y="200" width="760" height="66" fill="transparent"/><g class="off"><image href="main/assets/settings/check-off.png" x="316" y="202" width="64" height="62" preserveAspectRatio="xMidYMid meet"/></g><g class="on"><image href="main/assets/settings/check-on.png" x="316" y="202" width="64" height="62" preserveAspectRatio="xMidYMid meet"/></g><image href="main/assets/windows/opt-low.png" x="410" y="212" width="640" height="42" preserveAspectRatio="xMinYMid meet"/></g>
+  <g class="hit corner toggle" data-opt="bg" onclick="toggleOption('bg')" tabindex="0" role="checkbox" aria-checked="false" aria-label="Moving Background"><rect x="310" y="340" width="760" height="66" fill="transparent"/><g class="off"><image href="main/assets/settings/check-off.png" x="316" y="342" width="64" height="62" preserveAspectRatio="xMidYMid meet"/></g><g class="on"><image href="main/assets/settings/check-on.png" x="316" y="342" width="64" height="62" preserveAspectRatio="xMidYMid meet"/></g><image href="main/assets/windows/opt-bg.png" x="410" y="352" width="640" height="42" preserveAspectRatio="xMinYMid meet"/></g>
+  <g class="hit corner toggle" data-opt="anim" onclick="toggleOption('anim')" tabindex="0" role="checkbox" aria-checked="false" aria-label="Menu Animations"><rect x="310" y="480" width="760" height="66" fill="transparent"/><g class="off"><image href="main/assets/settings/check-off.png" x="316" y="482" width="64" height="62" preserveAspectRatio="xMidYMid meet"/></g><g class="on"><image href="main/assets/settings/check-on.png" x="316" y="482" width="64" height="62" preserveAspectRatio="xMidYMid meet"/></g><image href="main/assets/windows/opt-anim.png" x="410" y="492" width="640" height="42" preserveAspectRatio="xMinYMid meet"/></g>
+  <image href="main/assets/settings/panel.png" x="228" y="0" width="1016" height="782" preserveAspectRatio="none" pointer-events="none"/>
+  <image href="main/assets/windows/title-graphics.png" x="506" y="74" width="460" height="56" preserveAspectRatio="xMidYMid meet"/>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><image href="main/assets/settings/back.png" x="3" y="4" width="21" height="24" preserveAspectRatio="xMidYMid meet"/></g>
+</g>
+<g id="rateWin" class="win" role="dialog" aria-modal="true" aria-label="Rate" style="display:none">
+ <rect class="block winDim" width="345" height="219" fill="#000" fill-opacity=".35"/>
+ <g class="winBody"><g transform="translate(-18.9 0) scale(.26)">
+  <rect x="270" y="140" width="935" height="565" fill="#000" fill-opacity=".85"/>
+  <image href="main/assets/windows/text-rate0.png" x="336" y="230" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Tap a star to rate DashGeo"/>
+  <g class="hit corner star" onclick="rate(1)" tabindex="0" role="button" aria-pressed="false" aria-label="1 star"><image href="main/assets/windows/star.png" x="326" y="330" width="150" height="150" preserveAspectRatio="xMidYMid meet"/></g>
+  <g class="hit corner star" onclick="rate(2)" tabindex="0" role="button" aria-pressed="false" aria-label="2 stars"><image href="main/assets/windows/star.png" x="494" y="330" width="150" height="150" preserveAspectRatio="xMidYMid meet"/></g>
+  <g class="hit corner star" onclick="rate(3)" tabindex="0" role="button" aria-pressed="false" aria-label="3 stars"><image href="main/assets/windows/star.png" x="662" y="330" width="150" height="150" preserveAspectRatio="xMidYMid meet"/></g>
+  <g class="hit corner star" onclick="rate(4)" tabindex="0" role="button" aria-pressed="false" aria-label="4 stars"><image href="main/assets/windows/star.png" x="830" y="330" width="150" height="150" preserveAspectRatio="xMidYMid meet"/></g>
+  <g class="hit corner star" onclick="rate(5)" tabindex="0" role="button" aria-pressed="false" aria-label="5 stars"><image href="main/assets/windows/star.png" x="998" y="330" width="150" height="150" preserveAspectRatio="xMidYMid meet"/></g>
+  <image href="main/assets/settings/panel.png" x="228" y="0" width="1016" height="782" preserveAspectRatio="none" pointer-events="none"/>
+  <image href="main/assets/windows/title-rate.png" x="506" y="74" width="460" height="56" preserveAspectRatio="xMidYMid meet"/>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><image href="main/assets/settings/back.png" x="3" y="4" width="21" height="24" preserveAspectRatio="xMidYMid meet"/></g>
+</g>
+<g id="songsWin" class="win" role="dialog" aria-modal="true" aria-label="Songs" style="display:none">
+ <rect class="block winDim" width="345" height="219" fill="#000" fill-opacity=".35"/>
+ <g class="winBody"><g transform="translate(-18.9 0) scale(.26)">
+  <rect x="266" y="118" width="943" height="600" fill="#a9531d"/>
+  <clipPath id="songsListClip"><rect x="284" y="146" width="908" height="552"/></clipPath>
+  <g class="list" id="songsList" clip-path="url(#songsListClip)" role="group" aria-label="Songs" data-height="3060">
+   <g class="listBody">
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play GD Menu Theme" data-tune="0" data-file="GD Menu Theme.mp3" data-name="GD Menu Theme" onclick="playTune(0)"><rect x="266" y="146" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/0.png" x="314" y="172" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="154" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="154" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Stereo Madness" data-tune="1" data-file="StereoMadness.mp3" data-name="Stereo Madness" onclick="playTune(1)"><rect x="266" y="236" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/1.png" x="314" y="262" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="244" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="244" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Back On Track" data-tune="2" data-file="BackOnTrack.mp3" data-name="Back On Track" onclick="playTune(2)"><rect x="266" y="326" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/2.png" x="314" y="352" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="334" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="334" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Polargeist" data-tune="3" data-file="Polargeist.mp3" data-name="Polargeist" onclick="playTune(3)"><rect x="266" y="416" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/3.png" x="314" y="442" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="424" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="424" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Dry Out" data-tune="4" data-file="DryOut.mp3" data-name="Dry Out" onclick="playTune(4)"><rect x="266" y="506" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/4.png" x="314" y="532" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="514" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="514" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Base After Base" data-tune="5" data-file="BaseAfterBase.mp3" data-name="Base After Base" onclick="playTune(5)"><rect x="266" y="596" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/5.png" x="314" y="622" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="604" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="604" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Can't Let Go" data-tune="6" data-file="CantLetGo.mp3" data-name="Can't Let Go" onclick="playTune(6)"><rect x="266" y="686" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/6.png" x="314" y="712" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="694" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="694" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Jumper" data-tune="7" data-file="Jumper.mp3" data-name="Jumper" onclick="playTune(7)"><rect x="266" y="776" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/7.png" x="314" y="802" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="784" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="784" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Time Machine" data-tune="8" data-file="TimeMachine.mp3" data-name="Time Machine" onclick="playTune(8)"><rect x="266" y="866" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/8.png" x="314" y="892" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="874" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="874" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Cycles" data-tune="9" data-file="Cycles.mp3" data-name="Cycles" onclick="playTune(9)"><rect x="266" y="956" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/9.png" x="314" y="982" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="964" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="964" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play xStep" data-tune="10" data-file="xStep.mp3" data-name="xStep" onclick="playTune(10)"><rect x="266" y="1046" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/10.png" x="314" y="1072" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="1054" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="1054" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Clutterfunk" data-tune="11" data-file="Clutterfunk.mp3" data-name="Clutterfunk" onclick="playTune(11)"><rect x="266" y="1136" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/11.png" x="314" y="1162" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="1144" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="1144" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Theory Of Everything" data-tune="12" data-file="TheoryOfEverything.mp3" data-name="Theory Of Everything" onclick="playTune(12)"><rect x="266" y="1226" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/12.png" x="314" y="1252" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="1234" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="1234" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Electroman Adventures" data-tune="13" data-file="Electroman.mp3" data-name="Electroman Adventures" onclick="playTune(13)"><rect x="266" y="1316" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/13.png" x="314" y="1342" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="1324" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="1324" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Clubstep" data-tune="14" data-file="Clubstep.mp3" data-name="Clubstep" onclick="playTune(14)"><rect x="266" y="1406" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/14.png" x="314" y="1432" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="1414" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="1414" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Electrodynamix" data-tune="15" data-file="Electrodynamix.mp3" data-name="Electrodynamix" onclick="playTune(15)"><rect x="266" y="1496" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/15.png" x="314" y="1522" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="1504" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="1504" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Hexagon Force" data-tune="16" data-file="HexagonForce.mp3" data-name="Hexagon Force" onclick="playTune(16)"><rect x="266" y="1586" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/16.png" x="314" y="1612" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="1594" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="1594" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Blast Processing" data-tune="17" data-file="BlastProcessing.mp3" data-name="Blast Processing" onclick="playTune(17)"><rect x="266" y="1676" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/17.png" x="314" y="1702" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="1684" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="1684" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Theory Of Everything 2" data-tune="18" data-file="TheoryOfEverything2.mp3" data-name="Theory Of Everything 2" onclick="playTune(18)"><rect x="266" y="1766" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/18.png" x="314" y="1792" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="1774" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="1774" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Geometrical Dominator" data-tune="19" data-file="GeometricalDominator.mp3" data-name="Geometrical Dominator" onclick="playTune(19)"><rect x="266" y="1856" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/19.png" x="314" y="1882" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="1864" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="1864" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Deadlocked" data-tune="20" data-file="Deadlocked.mp3" data-name="Deadlocked" onclick="playTune(20)"><rect x="266" y="1946" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/20.png" x="314" y="1972" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="1954" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="1954" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Fingerdash" data-tune="21" data-file="Fingerdash.mp3" data-name="Fingerdash" onclick="playTune(21)"><rect x="266" y="2036" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/21.png" x="314" y="2062" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="2044" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="2044" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Dash" data-tune="22" data-file="Dash.mp3" data-name="Dash" onclick="playTune(22)"><rect x="266" y="2126" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/22.png" x="314" y="2152" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="2134" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="2134" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Power Trip" data-tune="23" data-file="PowerTrip.mp3" data-name="Power Trip" onclick="playTune(23)"><rect x="266" y="2216" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/23.png" x="314" y="2242" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="2224" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="2224" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Stay Inside Me" data-tune="24" data-file="StayInsideMe.mp3" data-name="Stay Inside Me" onclick="playTune(24)"><rect x="266" y="2306" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/24.png" x="314" y="2332" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="2314" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="2314" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play DJ Rub Rub" data-tune="25" data-file="DJRubRub.mp3" data-name="DJ Rub Rub" onclick="playTune(25)"><rect x="266" y="2396" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/25.png" x="314" y="2422" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="2404" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="2404" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Shop" data-tune="26" data-file="shop.mp3" data-name="Shop" onclick="playTune(26)"><rect x="266" y="2486" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/26.png" x="314" y="2512" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="2494" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="2494" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Shop 4" data-tune="27" data-file="shop4.mp3" data-name="Shop 4" onclick="playTune(27)"><rect x="266" y="2576" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/27.png" x="314" y="2602" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="2584" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="2584" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Secret Shop" data-tune="28" data-file="secretShop.mp3" data-name="Secret Shop" onclick="playTune(28)"><rect x="266" y="2666" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/28.png" x="314" y="2692" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="2674" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="2674" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Secret Loop" data-tune="29" data-file="secretLoop.mp3" data-name="Secret Loop" onclick="playTune(29)"><rect x="266" y="2756" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/29.png" x="314" y="2782" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="2764" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="2764" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Secret Loop 2" data-tune="30" data-file="secretLoop02.mp3" data-name="Secret Loop 2" onclick="playTune(30)"><rect x="266" y="2846" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/30.png" x="314" y="2872" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="2854" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="2854" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Secret Loop 3" data-tune="31" data-file="secretLoop03.mp3" data-name="Secret Loop 3" onclick="playTune(31)"><rect x="266" y="2936" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/31.png" x="314" y="2962" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="2944" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="2944" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play The Tower" data-tune="32" data-file="tower01.mp3" data-name="The Tower" onclick="playTune(32)"><rect x="266" y="3026" width="943" height="90.5" fill="#a9531d"/><image href="main/assets/windows/songs/32.png" x="314" y="3052" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="3034" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="3034" width="74" height="74"/></g>
+    <g class="hit tune" role="button" tabindex="0" aria-label="Play Danger Loop" data-tune="33" data-file="dangerLoop.mp3" data-name="Danger Loop" onclick="playTune(33)"><rect x="266" y="3116" width="943" height="90.5" fill="#cb6c2e"/><image href="main/assets/windows/songs/33.png" x="314" y="3142" width="640" height="38" preserveAspectRatio="xMinYMid meet"/><image class="playIcon" href="main/assets/windows/music-play.png" x="1090" y="3124" width="74" height="74"/><image class="stopIcon" href="main/assets/windows/music-stop.png" x="1090" y="3124" width="74" height="74"/></g>
+   </g>
+  </g>
+  <image href="main/assets/settings/panel.png" x="228" y="0" width="1016" height="782" preserveAspectRatio="none" pointer-events="none"/>
+  <image href="main/assets/windows/title-songs.png" x="506" y="74" width="460" height="56" preserveAspectRatio="xMidYMid meet"/>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><image href="main/assets/settings/back.png" x="3" y="4" width="21" height="24" preserveAspectRatio="xMidYMid meet"/></g>
+</g>
+<g id="linksWin" class="win" role="dialog" aria-modal="true" aria-label="Links" style="display:none">
+ <rect class="block winDim" width="345" height="219" fill="#000" fill-opacity=".35"/>
+ <g class="winBody"><g transform="translate(-18.9 0) scale(.26)">
+  <rect x="270" y="140" width="935" height="565" fill="#000" fill-opacity=".85"/>
+  <g class="hit corner" onclick="openLink('YouTube')" tabindex="0" role="button" aria-label="YouTube page"><image href="main/assets/windows/btn-youtube.png" x="306" y="230" width="400" height="80" preserveAspectRatio="none"/></g>
+  <g class="hit corner" onclick="openLink('GitHub')" tabindex="0" role="button" aria-label="GitHub page"><image href="main/assets/windows/btn-github.png" x="766" y="230" width="400" height="80" preserveAspectRatio="none"/></g>
+  <g class="hit corner" onclick="openLink('Discord')" tabindex="0" role="button" aria-label="Discord page"><image href="main/assets/windows/btn-discord.png" x="306" y="400" width="400" height="80" preserveAspectRatio="none"/></g>
+  <g class="hit corner" onclick="openLink('RobTop')" tabindex="0" role="button" aria-label="Geometry Dash website"><image href="main/assets/windows/btn-website.png" x="766" y="400" width="400" height="80" preserveAspectRatio="none"/></g>
+  <image href="main/assets/settings/panel.png" x="228" y="0" width="1016" height="782" preserveAspectRatio="none" pointer-events="none"/>
+  <image href="main/assets/windows/title-links.png" x="506" y="74" width="460" height="56" preserveAspectRatio="xMidYMid meet"/>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><image href="main/assets/settings/back.png" x="3" y="4" width="21" height="24" preserveAspectRatio="xMidYMid meet"/></g>
+</g>
+<g id="notesWin" class="win" role="dialog" aria-modal="true" aria-label="Notes" style="display:none">
+ <rect class="block winDim" width="345" height="219" fill="#000" fill-opacity=".35"/>
+ <g class="winBody"><g transform="translate(-18.9 0) scale(.26)">
+  <rect x="270" y="140" width="935" height="565" fill="#000" fill-opacity=".85"/>
+  <image href="main/assets/windows/text-notes0.png" x="336" y="210" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="New menu with moving background"/>
+  <image href="main/assets/windows/text-notes1.png" x="336" y="304" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="New Settings, Stats and Achievements"/>
+  <image href="main/assets/windows/text-notes2.png" x="336" y="398" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Credits for RobTop"/>
+  <image href="main/assets/windows/text-notes3.png" x="336" y="492" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Particles and click effects"/>
+  <image href="main/assets/settings/panel.png" x="228" y="0" width="1016" height="782" preserveAspectRatio="none" pointer-events="none"/>
+  <image href="main/assets/windows/title-notes.png" x="506" y="74" width="460" height="56" preserveAspectRatio="xMidYMid meet"/>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><image href="main/assets/settings/back.png" x="3" y="4" width="21" height="24" preserveAspectRatio="xMidYMid meet"/></g>
+</g>
+<g id="reqWin" class="win" role="dialog" aria-modal="true" aria-label="Requirements" style="display:none">
+ <rect class="block winDim" width="345" height="219" fill="#000" fill-opacity=".35"/>
+ <g class="winBody"><g transform="translate(-18.9 0) scale(.26)">
+  <rect x="270" y="140" width="935" height="565" fill="#000" fill-opacity=".85"/>
+  <image href="main/assets/windows/text-req0.png" x="336" y="230" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Any new browser: Chrome, Edge, Firefox"/>
+  <image href="main/assets/windows/text-req1.png" x="336" y="342" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mouse, keyboard or touch screen"/>
+  <image href="main/assets/windows/text-req2.png" x="336" y="454" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Sound on for the music"/>
+  <image href="main/assets/windows/text-req3.png" x="336" y="566" width="800" height="34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Slow PC? Turn on Low Detail Mode"/>
+  <image href="main/assets/settings/panel.png" x="228" y="0" width="1016" height="782" preserveAspectRatio="none" pointer-events="none"/>
+  <image href="main/assets/windows/title-req.png" x="506" y="74" width="460" height="56" preserveAspectRatio="xMidYMid meet"/>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><image href="main/assets/settings/back.png" x="3" y="4" width="21" height="24" preserveAspectRatio="xMidYMid meet"/></g>
+</g>
+<!-- Level select: one level per page, sprites in main/assets/levels/ -->
+<g id="levels" class="win page" role="dialog" aria-modal="true" aria-label="Levels" style="display:none">
+ <rect class="block" width="345" height="219" id="levelColor" fill="#0000ff"/>
+ <rect width="345" height="219" fill="url(#levelShade)" pointer-events="none"/>
+ <g class="winDim"></g>
+ <g class="winBody"><g transform="scale(.235)">
+  <g transform="translate(0 107)" pointer-events="none">
+   <rect y="721" width="1468" height="110" fill="#000" fill-opacity=".12"/><rect x="-296" y="738" width="302" height="200" fill="#000" fill-opacity=".14"/><rect x="34" y="738" width="302" height="200" fill="#000" fill-opacity=".14"/><rect x="364" y="738" width="302" height="200" fill="#000" fill-opacity=".14"/><rect x="694" y="738" width="302" height="200" fill="#000" fill-opacity=".14"/><rect x="1024" y="738" width="302" height="200" fill="#000" fill-opacity=".14"/><rect x="1354" y="738" width="302" height="200" fill="#000" fill-opacity=".14"/>
+   <rect y="719" width="1468" height="4" fill="url(#levelLine)"/>
+   <image href="main/assets/levels/side.png" x="0" y="652" width="174" height="174" preserveAspectRatio="xMidYMid meet"/>
+   <g transform="translate(1468 0) scale(-1 1)"><image href="main/assets/levels/side.png" x="0" y="652" width="174" height="174" preserveAspectRatio="xMidYMid meet"/></g>
+   <g id="dots"><circle class="dot" cx="415.25" cy="800" r="9" fill="#fff"/><circle class="dot" cx="452.75" cy="800" r="9" fill="#fff"/><circle class="dot" cx="490.25" cy="800" r="9" fill="#fff"/><circle class="dot" cx="527.75" cy="800" r="9" fill="#fff"/><circle class="dot" cx="565.25" cy="800" r="9" fill="#fff"/><circle class="dot" cx="602.75" cy="800" r="9" fill="#fff"/><circle class="dot" cx="640.25" cy="800" r="9" fill="#fff"/><circle class="dot" cx="677.75" cy="800" r="9" fill="#fff"/><circle class="dot" cx="715.25" cy="800" r="9" fill="#fff"/><circle class="dot" cx="752.75" cy="800" r="9" fill="#fff"/><circle class="dot" cx="790.25" cy="800" r="9" fill="#fff"/><circle class="dot" cx="827.75" cy="800" r="9" fill="#fff"/><circle class="dot" cx="865.25" cy="800" r="9" fill="#fff"/><circle class="dot" cx="902.75" cy="800" r="9" fill="#fff"/><circle class="dot" cx="940.25" cy="800" r="9" fill="#fff"/><circle class="dot" cx="977.75" cy="800" r="9" fill="#fff"/><circle class="dot" cx="1015.25" cy="800" r="9" fill="#fff"/><circle class="dot" cx="1052.75" cy="800" r="9" fill="#fff"/></g>
+  </g>
+  <image href="main/assets/levels/top.png" x="346" y="-2" width="776" height="86" preserveAspectRatio="none" pointer-events="none"/>
+  <g transform="translate(0 53)" id="levelPage">
+   <g class="hit corner" id="levelCard" onclick="playLevel()" tabindex="0" role="button">
+    <rect x="282" y="164" width="904" height="238" rx="20" fill="#000" fill-opacity=".5"/>
+    <g class="levelName" data-level="0"><image href="main/assets/levels/easy.png" x="394.178" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name0.png" x="514.178" y="260" width="559.644" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="1"><image href="main/assets/levels/easy.png" x="405.42" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name1.png" x="525.42" y="260" width="537.16" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="2"><image href="main/assets/levels/normal.png" x="475.455" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name2.png" x="595.455" y="260" width="397.091" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="3"><image href="main/assets/levels/normal.png" x="528.14" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name3.png" x="648.14" y="260" width="291.72" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="4"><image href="main/assets/levels/hard.png" x="373.96" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name4.png" x="493.96" y="260" width="600.08" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="5"><image href="main/assets/levels/hard.png" x="476.31" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name5.png" x="596.31" y="260" width="395.379" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="6"><image href="main/assets/levels/harder.png" x="551.879" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name6.png" x="671.879" y="260" width="244.242" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="7"><image href="main/assets/levels/harder.png" x="439.737" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name7.png" x="559.737" y="260" width="468.525" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="8"><image href="main/assets/levels/harder.png" x="551.465" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name8.png" x="671.465" y="260" width="245.069" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="9"><image href="main/assets/levels/insane.png" x="570.257" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name9.png" x="690.257" y="260" width="207.485" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="10"><image href="main/assets/levels/insane.png" x="454.931" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name10.png" x="574.931" y="260" width="438.139" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="11"><image href="main/assets/levels/insane.png" x="324" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name11.png" x="444" y="263.019" width="700" height="45.9619" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="12"><image href="main/assets/levels/insane.png" x="324" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name12.png" x="444" y="264.514" width="700" height="42.9711" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="13"><image href="main/assets/levels/demon.png" x="512.851" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name13.png" x="632.851" y="260" width="322.297" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="14"><image href="main/assets/levels/insane.png" x="392.465" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name14.png" x="512.465" y="260" width="563.071" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="15"><image href="main/assets/levels/insane.png" x="404.283" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name15.png" x="524.283" y="260" width="539.434" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="16"><image href="main/assets/levels/harder.png" x="356.485" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name16.png" x="476.485" y="260" width="635.03" height="52" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="levelName" data-level="17"><image href="main/assets/levels/demon.png" x="324" y="241" width="84" height="84" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/name17.png" x="444" y="264.979" width="700" height="42.042" preserveAspectRatio="xMidYMid meet"/></g>
+    <g class="coin"><image href="main/assets/levels/coin-on.png" x="989" y="337" width="56" height="56" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/coin-on.png" x="989" y="337" width="56" height="56" preserveAspectRatio="xMidYMid meet"/></g><g class="coin"><image href="main/assets/levels/coin-on.png" x="1054" y="337" width="56" height="56" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/coin-on.png" x="1054" y="337" width="56" height="56" preserveAspectRatio="xMidYMid meet"/></g><g class="coin"><image href="main/assets/levels/coin-on.png" x="1119" y="337" width="56" height="56" preserveAspectRatio="xMidYMid meet"/><image href="main/assets/levels/coin-on.png" x="1119" y="337" width="56" height="56" preserveAspectRatio="xMidYMid meet"/></g>
+   </g>
+   <image href="main/assets/levels/normal-mode.png" x="584" y="455" width="300" height="30" preserveAspectRatio="xMidYMid meet"/>
+   <rect x="282" y="497" width="904" height="46" rx="23" fill="#000" fill-opacity=".5"/>
+   <clipPath id="normalBarClip"><rect x="286" y="500" width="0" height="40"/></clipPath>
+   <rect x="286" y="500" width="896" height="40" rx="20" fill="#00ff00" clip-path="url(#normalBarClip)"/>
+   <g class="pct" id="normalPct" data-mid="520"></g>
+   <image href="main/assets/levels/practice-mode.png" x="584" y="563" width="300" height="30" preserveAspectRatio="xMidYMid meet"/>
+   <rect x="282" y="605" width="904" height="46" rx="23" fill="#000" fill-opacity=".5"/>
+   <clipPath id="practiceBarClip"><rect x="286" y="608" width="0" height="40"/></clipPath>
+   <rect x="286" y="608" width="896" height="40" rx="20" fill="#00ffff" clip-path="url(#practiceBarClip)"/>
+   <g class="pct" id="practicePct" data-mid="628"></g>
+  </g>
+  <g class="hit corner" onclick="turnLevel(-1)" tabindex="0" role="button" aria-label="Previous level"><g transform="translate(142 0) scale(-1 1)"><image href="main/assets/levels/arrow.png" x="33" y="353" width="76" height="170" preserveAspectRatio="xMidYMid meet"/></g></g>
+  <g class="hit corner" onclick="turnLevel(1)" tabindex="0" role="button" aria-label="Next level"><image href="main/assets/levels/arrow.png" x="1359" y="353" width="76" height="170" preserveAspectRatio="xMidYMid meet"/></g>
+  <g class="hit corner" onclick="levelInfo()" tabindex="0" role="button" aria-label="Level info"><image href="main/assets/levels/info.png" x="1387" y="20" width="62" height="62" preserveAspectRatio="xMidYMid meet"/></g>
+  <g class="hit corner" onclick="openLink('Newgrounds')" tabindex="0" role="button" aria-label="Download the soundtracks"><image href="main/assets/levels/soundtracks.png" x="461" y="849" width="545" height="30" preserveAspectRatio="xMidYMid meet"/></g>
+ </g></g>
+ <g class="hit corner winBack" onclick="closeWindow()" tabindex="0" role="button" aria-label="Back"><image href="main/assets/levels/back.png" x="5.5" y="3.5" width="19" height="22" preserveAspectRatio="xMidYMid meet"/></g>
+</g>
+<!-- Level Stats pop-up (info button) -->
+<g id="levelStats" role="dialog" aria-modal="true" aria-label="Level Stats" style="display:none">
+ <rect class="block" width="345" height="219" fill="#000" fill-opacity=".45"/>
+ <g id="levelStatsBox"><g transform="scale(.235) translate(358 197)">
+  <image href="main/assets/levels/stats-frame.png" x="-6" y="-7" width="764" height="552" preserveAspectRatio="none"/>
+  <image href="main/assets/levels/stats-heading.png" x="180" y="48" width="390" height="48" preserveAspectRatio="none"/>
+  <g text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="39" style="white-space:pre">
+   <text x="375" y="164"><tspan id="lsName" fill="#ffff00" xml:space="preserve"></tspan></text>
+   <text x="375" y="218"><tspan fill="#40e040">Total Attempts: </tspan><tspan id="lsAttempts" fill="#fff" xml:space="preserve"></tspan></text>
+   <text x="375" y="272"><tspan fill="#60abef">Total Jumps: </tspan><tspan id="lsJumps" fill="#fff" xml:space="preserve"></tspan></text>
+   <text x="375" y="326"><tspan fill="#ff00ff">Normal: </tspan><tspan id="lsNormal" fill="#fff" xml:space="preserve"></tspan></text>
+   <text x="375" y="380"><tspan fill="#ff9a50">Practice: </tspan><tspan id="lsPractice" fill="#fff" xml:space="preserve"></tspan></text>
+  </g>
+  <g class="hit corner" id="levelStatsOk" onclick="closeLevelStats()" tabindex="0" role="button" aria-label="OK"><image href="main/assets/levels/ok.png" x="309" y="421" width="130" height="78" preserveAspectRatio="none"/></g>
+ </g></g>
+</g>
+<g id="bursts" pointer-events="none"></g>
+<!-- Fullscreen button, top-right corner -->
+<g class="hit corner" id="fullscreen" onclick="toggleFullscreen()" tabindex="0" role="button" aria-label="Fullscreen">
+ <rect x="325" y="6" width="14" height="14" rx="2.5" fill="#111" fill-opacity=".75" stroke="#fff" stroke-width=".7"/>
+ <path id="fsIcon" d="M328 11.5V9H330.5M333.5 9H336V11.5M336 14.5V17H333.5M330.5 17H328V14.5" fill="none" stroke="#fff" stroke-width="1.2"/>
+</g>
+</svg>
+<input type="file" id="loadFile" accept=".json,application/json" hidden>
+<div class="status" id="status" aria-live="polite"></div>
+</main>
+<script src="main/game/levels.js"></script>
+<script src="main/game/levels2.js"></script>
+<script src="main/game/engine.js?v=20261203b"></script>
+<audio id="song" src="main/song/GD%20Menu%20Theme.mp3" preload="auto"></audio>
+<script>
+let statusTimer;
+function show(name){const s=document.getElementById('status');s.textContent=name;s.classList.add('on');clearTimeout(statusTimer);statusTimer=setTimeout(()=>s.classList.remove('on'),1100)}
+document.querySelectorAll('[role=button],[role=checkbox]').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.dispatchEvent(new MouseEvent('click',{bubbles:true}))}}));
+
+// Paste each address between the quotes; an empty one just shows the name
+const LINKS={Twitter:'',YouTube:'https://youtube.com/@MorrocanWave',TikTok:'',GitHub:'https://github.com/nortghco/DashGeo',Discord:'https://discord.gg/KjbfPPVgW',RobTop:'https://geometrydash.com/',Newgrounds:'https://www.newgrounds.com/'};
+function openLink(name){show(name);if(LINKS[name])window.open(LINKS[name],'_blank','noopener')}
+
+// Fullscreen: F key or the top-right button (Esc also leaves)
+const FS_ENTER='M328 11.5V9H330.5M333.5 9H336V11.5M336 14.5V17H333.5M330.5 17H328V14.5';
+const FS_EXIT='M330.5 9V11.5H328M333.5 9V11.5H336M333.5 17V14.5H336M330.5 17V14.5H328';
+const root=document.documentElement,fsButton=document.getElementById('fullscreen');
+const fsElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const fsEnter=root.requestFullscreen||root.webkitRequestFullscreen;
+const fsExit=document.exitFullscreen||document.webkitExitFullscreen;
+if(!fsEnter)fsButton.style.display='none'; // e.g. iPhone
+async function toggleFullscreen(){
+  if(!fsEnter)return;
+  try{await(fsElement()?fsExit.call(document):fsEnter.call(root))}catch{show('Fullscreen blocked')}
+}
+function updateFullscreen(){
+  const on=!!fsElement();
+  document.getElementById('fsIcon').setAttribute('d',on?FS_EXIT:FS_ENTER);
+  fsButton.setAttribute('aria-label',on?'Exit fullscreen':'Fullscreen');
+}
+for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,updateFullscreen);
+
+// Menu song: plays once, pauses when you leave the page, M turns it on/off
+const song=document.getElementById('song');
+let musicOn=true,tuneNow=-1;
+try{musicOn=localStorage.getItem('dashgeo-music')!=='off'}catch{}
+function playSong(){if(musicOn&&tuneNow<0&&!GD_GAME.isOpen()&&!document.hidden&&song.paused&&!song.ended)song.play().catch(()=>{})}
+function toggleMusic(){setMusic(!musicOn||song.paused)} // if the browser blocked the song, the first press starts it
+function setMusic(on){
+  musicOn=on;
+  save('music',on?'on':'off');
+  if(on)song.play().catch(()=>{});else song.pause();
+  menuMusic.setAttribute('aria-checked',on);
+  show(on?'Music on':'Music off');
+}
+
+// Settings window
+const $=id=>document.getElementById(id);
+const menuMusic=$('menuMusic');
+menuMusic.setAttribute('aria-checked',musicOn);
+function save(key,value){try{localStorage.setItem('dashgeo-'+key,value)}catch{}}
+function load(key,fallback){try{const v=localStorage.getItem('dashgeo-'+key);return v===null?fallback:v}catch{return fallback}}
+let sfxVolume=1; // saved for when the game has sound effects
+// Windows: one is open at a time. Help opens over Settings, so Back returns there
+let openWin=null,opener=null,afterClose=null;
+const PARENT={support:'settings',creditsWin:'settings',accountWin:'settings',howtoWin:'settings',optionsWin:'settings',graphicsWin:'settings',rateWin:'settings',songsWin:'settings',linksWin:'support',notesWin:'support',reqWin:'support'};
+const hideTimers={};
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+function openWindow(name){
+  if(openWin)moveWindow(openWin,false);else opener=document.activeElement;
+  openWin=name;
+  if(name==='stats'||name==='achievements')fillStats();
+  if(name==='levels')showLevel();
+  if(name==='kit')KIT.show();
+  $('menu').inert=true;
+  moveWindow(name,true);
+  $(name).querySelector('.winBack').focus({focusVisible:false});
+}
+function closeWindow(){
+  const name=openWin;
+  if(name==='songsWin'){stopTune();playSong()}
+  if(PARENT[name]){openWindow(PARENT[name]);return}
+  openWin=null;
+  $('menu').inert=false;
+  if(opener&&opener.focus)opener.focus({focusVisible:false});
+  moveWindow(name,false);
+  if(afterClose)afterClose();
+}
+// A window drops in from the top and leaves the same way (only fades if motion is reduced)
+let coverTimer;
+function cover(on){$('menu').classList.toggle('covered',on);$('menu').style.visibility=on?'hidden':''}
+function moveWindow(name,open){
+  const win=$(name),body=win.querySelector('.winBody'),rest=[win.querySelector('.winDim'),win.querySelector('.winBack')];
+  const page=win.classList.contains('page'); // full screens fade
+  if(page){
+    $('fullscreen').style.visibility=open?'hidden':'';
+    clearTimeout(coverTimer);
+    if(open)coverTimer=setTimeout(()=>cover(true),260);else cover(false);
+  }
+  if(open)win.style.display='';
+  win.classList.toggle('leaving',!open); // things behind are clickable as soon as it starts leaving
+  const color=page?win.firstElementChild:null,shade=page?color.nextElementSibling:null;
+  if(page)rest.push(color,shade);
+  for(const el of[body,...rest])for(const a of el.getAnimations())if(!(a instanceof CSSTransition))a.cancel();
+  const away=calm.matches||page?{opacity:0}:{transform:'translateY(-215px)'};
+  const home=calm.matches||page?{opacity:1}:{transform:'translateY(0)'};
+  const opt=open?{duration:calm.matches?150:480,easing:calm.matches?'ease-out':'cubic-bezier(.25,1.25,.5,1)'}:{duration:calm.matches?120:220,easing:'ease-in',fill:'forwards'};
+  body.animate(open?[away,home]:[home,away],opt);
+  for(const el of rest)el.animate(open?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}],{duration:200,fill:open?'none':'forwards'});
+  clearTimeout(hideTimers[name]);
+  if(!open)hideTimers[name]=setTimeout(()=>{win.style.display='none'},opt.duration+20);
+}
+
+// Saved numbers. A game can save them like this:
+// localStorage.setItem('dashgeo-stats', JSON.stringify({jumps:5, attempts:2, deaths:1, coins:0}))
+// localStorage.setItem('dashgeo-progress', JSON.stringify([100, 40, 0]))  // best % of each level
+function readJSON(key,fallback){try{return JSON.parse(load(key,''))??fallback}catch{return fallback}}
+const count=v=>Math.max(0,Math.floor(Number(v)||0));
+function readStats(){
+  const saved=readJSON('stats',{})||{},p=readJSON('progress',[]);
+  const best=Array.isArray(p)?p.map(count):[];
+  return{jumps:count(saved.jumps),attempts:count(saved.attempts),deaths:count(saved.deaths),coins:count(saved.coins),best,levels:best.filter(v=>v>=100).length};
+}
+const ACHIEVEMENTS={jump1:['jumps',1],jump100:['jumps',100],jump1000:['jumps',1000],try1:['attempts',1],try50:['attempts',50],die1:['deaths',1],die100:['deaths',100],win1:[0,1],win2:[1,1],win3:[2,1]};
+// Draws a number with the game's gold digits
+const DIGIT_W=[63, 50, 62, 62, 70, 60, 64, 62, 58, 63, 40];
+function drawNumber(box,text){
+  const size=+box.dataset.size,k=size/72,chars=[...text].map(c=>'0123456789/'.indexOf(c));
+  let x=+box.dataset.right-chars.reduce((sum,c)=>sum+DIGIT_W[c]*k,0);
+  box.replaceChildren(...chars.map(c=>{
+    const NS='http://www.w3.org/2000/svg',cell=document.createElementNS(NS,'svg'),img=document.createElementNS(NS,'image');
+    for(const[a,v]of Object.entries({x,y:box.dataset.mid-60.0*k,width:100*k,height:130*k,viewBox:`${c*100} 0 100 130`}))cell.setAttribute(a,v);
+    for(const[a,v]of Object.entries({href:'main/assets/windows/digits.png',width:1100,height:130}))img.setAttribute(a,v);
+    cell.append(img);x+=DIGIT_W[c]*k;return cell;
+  }));
+}
+function fillStats(){
+  const st=readStats();
+  st.unlocked=0;
+  for(const row of document.querySelectorAll('[data-ach]')){
+    const[key,goal]=ACHIEVEMENTS[row.dataset.ach];
+    const have=typeof key==='number'?(st.best[key]>=100?1:0):Math.min(goal,st[key]),done=have>=goal;
+    if(done)st.unlocked++;
+    row.classList.toggle('done',done);
+    drawNumber(row.querySelector('.num'),have+'/'+goal);
+    row.setAttribute('aria-label',`${row.dataset.label}: ${done?'unlocked':have+' of '+goal}`);
+  }
+  for(const row of document.querySelectorAll('[data-stat]')){
+    const text=String(st[row.dataset.stat])+(row.dataset.stat==='unlocked'?'/'+Object.keys(ACHIEVEMENTS).length:'');
+    drawNumber(row.querySelector('.num'),text);
+    row.setAttribute('aria-label',row.dataset.label+': '+text);
+  }
+}
+// Lists scroll with the wheel, by dragging, or with the arrow keys
+for(const list of document.querySelectorAll('.list')){
+  const body=list.querySelector('.listBody'),max=Math.max(0,list.dataset.height-552);
+  let pos=0,lastY=0;
+  const scroll=d=>{pos=Math.min(max,Math.max(0,pos+d));body.setAttribute('transform',`translate(0 ${-pos})`)};
+  const unit=()=>1/list.getScreenCTM().a;
+  list.addEventListener('wheel',e=>{e.preventDefault();scroll(e.deltaY*(e.deltaMode?30:1)*unit())},{passive:false});
+  // clicks on rows must work, so only a real drag grabs the pointer
+  let down=null;
+  list.addEventListener('pointerdown',e=>{down=lastY=e.clientY});
+  list.addEventListener('pointermove',e=>{
+    if(down===null||!e.buttons)return;
+    if(Math.abs(e.clientY-down)>6&&!list.hasPointerCapture(e.pointerId))list.setPointerCapture(e.pointerId);
+    if(list.hasPointerCapture(e.pointerId))scroll((lastY-e.clientY)*unit());
+    lastY=e.clientY;
+  });
+  list.addEventListener('pointerup',()=>down=null);
+  list.addEventListener('focusin',e=>{
+    const row=e.target.closest('.tune');
+    if(!row)return;
+    const y=+row.firstElementChild.getAttribute('y')-pos;
+    if(y<146)scroll(y-146);else if(y+90>698)scroll(y+90-698);
+  });
+  list.addEventListener('keydown',e=>{const d={ArrowDown:60,ArrowUp:-60,PageDown:450,PageUp:-450,Home:-9999,End:9999}[e.key];if(d){e.preventDefault();scroll(d)}});
+}
+
+// Low Detail Mode: no particles, glow, shine or click bursts
+let lowDetail=false;
+function setLowDetail(on,quiet){
+  lowDetail=on;
+  document.querySelector('.game').classList.toggle('low-detail',on);
+  $('lowDetail').setAttribute('aria-checked',on);
+  document.querySelector('[data-opt=low]').setAttribute('aria-checked',on);
+  save('low-detail',on?'on':'off');
+  if(!quiet)show(on?'Low detail on':'Low detail off');
+}
+setLowDetail(load('low-detail','off')==='on',true);
+
+// Options and Graphics switches (saved on this device)
+const OPT={bursts:true,loop:false,away:true,bg:true,anim:true};
+function applyOption(key){
+  document.querySelector(`[data-opt=${key}]`).setAttribute('aria-checked',OPT[key]);
+  if(key==='loop')song.loop=OPT.loop;
+  if(key==='bg')document.querySelector('.game').classList.toggle('still-bg',!OPT.bg);
+  if(key==='anim')document.querySelector('.game').classList.toggle('no-anim',!OPT.anim);
+}
+for(const key in OPT){OPT[key]=load('opt-'+key,OPT[key]?'on':'off')==='on';applyOption(key)}
+function toggleOption(key){
+  if(key==='low')return setLowDetail(!lowDetail);
+  OPT[key]=!OPT[key];
+  save('opt-'+key,OPT[key]?'on':'off');
+  applyOption(key);
+}
+
+// Account: Save puts all DashGeo data in a file, Load brings it back
+const DATA_KEYS=['stats','progress','practice','level-coins','level-stats','game-options','kit','rating','music','music-volume','sfx-volume','low-detail',...Object.keys(OPT).map(k=>'opt-'+k)];
+function saveData(){
+  const data={};
+  for(const key of DATA_KEYS){const v=load(key,null);if(v!==null)data[key]=v}
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({game:'DashGeo',data},null,1)],{type:'application/json'}));
+  a.download='DashGeo-save.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  show('Data saved to a file');
+}
+async function loadData(file){
+  try{
+    if(file.size>1e5)throw 0;
+    const saved=JSON.parse(await file.text());
+    if(saved.game!=='DashGeo'||!saved.data||typeof saved.data!=='object')throw 0;
+    const good=DATA_KEYS.filter(k=>typeof saved.data[k]==='string');
+    for(const key of DATA_KEYS)localStorage.removeItem('dashgeo-'+key);
+    for(const key of good)localStorage.setItem('dashgeo-'+key,saved.data[key]);
+  }catch{show('This is not a DashGeo save file');return}
+  show('Data loaded');
+  setTimeout(()=>location.reload(),700); // start again with the loaded data
+}
+$('loadFile').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';if(file)loadData(file)});
+
+// Rate: stars are saved on this device
+function showStars(n){document.querySelectorAll('.star').forEach((el,i)=>el.setAttribute('aria-pressed',i<n))}
+showStars(count(load('rating','0')));
+function rate(n){save('rating',n);showStars(n);show('Thanks! '+n+'/5')}
+
+// Songs: click one to play it, click again to stop. Leaving the window goes back to the menu song
+const tune=new Audio();
+function playTune(k){
+  if(tuneNow===k){stopTune();return}
+  const row=document.querySelector(`[data-tune="${k}"]`);
+  song.pause();
+  tuneNow=k;
+  tune.src='main/song/'+row.dataset.file;
+  tune.volume=song.volume;
+  tune.play().catch(()=>{});
+  show(row.dataset.name);
+  updateTunes();
+}
+function stopTune(){
+  if(tuneNow<0)return;
+  tuneNow=-1;tune.pause();updateTunes();
+}
+function updateTunes(){
+  document.querySelectorAll('.tune').forEach((el,i)=>{
+    el.classList.toggle('playing',i===tuneNow);
+    el.setAttribute('aria-label',(i===tuneNow?'Stop ':'Play ')+el.dataset.name);
+  });
+}
+tune.addEventListener('ended',stopTune);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&OPT.away)tune.pause();else if(tuneNow>=0)tune.play().catch(()=>{})});
+updateTunes();
+
+// Little squares floating up from the ground
+const COLORS=['#5ad1ff','#8dff3a','#d8ff5a','#ffffff'];
+const rand=(a,b)=>a+Math.random()*(b-a);
+function square(parent,x,y,size,color){
+  const q=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  for(const[k,v]of Object.entries({x:x-size/2,y:y-size/2,width:size,height:size,fill:color}))q.setAttribute(k,v);
+  q.style.transformBox='fill-box';q.style.transformOrigin='center';
+  return parent.appendChild(q);
+}
+for(let i=0;i<26;i++){
+  const q=document.createElement('div'),size=rand(1.2,3.6),t=rand(5,11),unit=v=>v/3.45+'cqw';
+  q.className='particle';
+  q.style.cssText=`left:${rand(0,100)}%;top:${rand(68,73)}%;width:${unit(size)};height:${unit(size)};background:${COLORS[i%4]}`;
+  for(const[k,v]of Object.entries({'--t':t+'s','--d':-rand(0,t)+'s','--o':rand(.25,.65),'--x':unit(rand(-28,12)),'--y':unit(-rand(60,150)),'--r':rand(-180,180)+'deg'}))q.style.setProperty(k,v);
+  $('particles').append(q);
+}
+
+setInterval(()=>{
+  if(lowDetail||!OPT.anim||openWin||document.hidden||GD_GAME.isOpen())return;
+  $('shine').animate([{transform:'translateX(-70px)'},{transform:'translateX(330px)'}],{duration:1400,easing:'ease-in-out'});
+},5000);
+
+// Burst of squares wherever a button is pressed
+function burst(x,y){
+  const box=$('bursts');
+  if(lowDetail||!OPT.bursts||box.childElementCount>80)return;
+  for(let i=0;i<14;i++){
+    const a=Math.PI*2*i/14+rand(-.2,.2),d=rand(10,24);
+    const q=square(box,x,y,rand(1.5,3.5),COLORS[i%4]);
+    q.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+5}px) rotate(${rand(-200,200)}deg) scale(.2)`,opacity:0}],{duration:rand(380,620),easing:'cubic-bezier(.1,.7,.3,1)',fill:'forwards'}).onfinish=()=>q.remove();
+  }
+}
+document.addEventListener('click',e=>{
+  const hit=e.target.closest('.hit');
+  if(!hit)return;
+  let x=e.clientX,y=e.clientY;
+  if(!x&&!y){const b=(hit.querySelector('image')||hit).getBoundingClientRect();x=b.x+b.width/2;y=b.y+b.height/2} // keyboard press
+  const p=new DOMPoint(x,y).matrixTransform($('bursts').getScreenCTM().inverse());
+  burst(p.x,p.y);
+},true);
+document.querySelectorAll('#menu .hit').forEach((el,i)=>el.style.setProperty('--delay',(.25+i*.06)+'s'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openWin==='kit'&&KIT.paletteOpen()){KIT.palette(false);return}
+  if(e.key==='Escape'&&statsOpen){closeLevelStats();return}
+  if(e.key==='Tab'&&statsOpen)e.preventDefault(); // OK is the only button in the pop-up
+  if(e.key==='Escape'&&openWin)closeWindow()});
+
+// Level select. Progress comes from dashgeo-progress and dashgeo-practice (best % of each level),
+// coins from dashgeo-level-coins (for example [[1,0,0],[0,0,0]])
+const LEVELS=[
+  {name:'Stereo Madness',by:'ForeverBound',face:'Easy',color:'#0000ff'},
+  {name:'Back On Track',by:'DJVI',face:'Easy',color:'#b900ff'},
+  {name:'Polargeist',by:'Step',face:'Normal',color:'#ff00c8'},
+  {name:'Dry Out',by:'DJVI',face:'Normal',color:'#ff0000'},
+  {name:'Base After Base',by:'DJVI',face:'Hard',color:'#ff7d00'},
+  {name:"Can't Let Go",by:'DJVI',face:'Hard',color:'#c8b400'},
+  {name:'Jumper',by:'Waterflame',face:'Harder',color:'#00c800'},
+  {name:'Time Machine',by:'Waterflame',face:'Harder',color:'#00b4c8'},
+  {name:'Cycles',by:'DJVI',face:'Harder',color:'#007dff'},
+  {name:'xStep',by:'DJVI',face:'Insane',color:'#5000ff'},
+  {name:'Clutterfunk',by:'Waterflame',face:'Insane',color:'#b900ff'},
+  {name:'Theory Of Everything',by:'DJ-Nate',face:'Insane',color:'#ff00c8'},
+  {name:'Electroman Adventures',by:'Waterflame',face:'Insane',color:'#ff0000'},
+  {name:'Clubstep',by:'DJ-Nate',face:'Demon',color:'#ff7d00'},
+  {name:'Electrodynamix',by:'DJ-Nate',face:'Insane',color:'#c8b400'},
+  {name:'Hexagon Force',by:'Waterflame',face:'Insane',color:'#00c800'},
+  {name:'Blast Processing',by:'Waterflame',face:'Harder',color:'#00b4c8'},
+  {name:'Theory Of Everything 2',by:'DJ-Nate',face:'Demon',color:'#007dff'}
+];
+const PCT_W=[84, 66, 83, 82, 94, 80, 85, 82, 78, 84, 107];
+let levelNow=0;
+// Runs once: Stereo Madness starts at 0% (an older DashGeo game may have left a score in its place)
+if(load('stereo-reset','')!=='done'){
+  for(const key of['progress','practice']){const v=readJSON(key,null);if(Array.isArray(v)){v[0]=0;save(key,JSON.stringify(v))}}
+  save('stereo-reset','done');
+}
+function drawPercent(box,value){
+  const NS='http://www.w3.org/2000/svg',k=24/91,chars=[...String(value),'%'].map(c=>'0123456789%'.indexOf(c));
+  let x=734-chars.reduce((sum,c)=>sum+PCT_W[c]*k,0)/2;
+  box.replaceChildren(...chars.map(c=>{
+    const cell=document.createElementNS(NS,'svg'),img=document.createElementNS(NS,'image');
+    for(const[a,v]of Object.entries({x,y:box.dataset.mid-72.5*k,width:130*k,height:150*k,viewBox:`${c*130} 0 130 150`}))cell.setAttribute(a,v);
+    for(const[a,v]of Object.entries({href:'main/assets/levels/percent.png',width:1430,height:150}))img.setAttribute(a,v);
+    cell.append(img);x+=PCT_W[c]*k;return cell;
+  }));
+}
+function levelData(i){
+  const pick=key=>{const v=readJSON(key,[]);return Array.isArray(v)?v[i]:0};
+  const coins=pick('level-coins');
+  return{normal:Math.min(100,count(pick('progress'))),practice:Math.min(100,count(pick('practice'))),coins:Array.isArray(coins)?coins:[]};
+}
+function showLevel(){
+  const l=LEVELS[levelNow],d=levelData(levelNow);
+  document.querySelectorAll('.levelName').forEach((el,i)=>el.style.display=i===levelNow?'':'none');
+  document.querySelectorAll('.dot').forEach((el,i)=>el.style.opacity=i===levelNow?1:.35);
+  document.querySelectorAll('.coin').forEach((el,i)=>el.classList.toggle('got',!!d.coins[i]));
+  for(const mode of['normal','practice']){
+    $(mode+'BarClip').firstElementChild.setAttribute('width',896*d[mode]/100);
+    drawPercent($(mode+'Pct'),d[mode]);
+  }
+  $('levelColor').style.fill=l.color;
+  $('levelCard').setAttribute('aria-label',`${l.name}, ${l.face}, normal mode ${d.normal}%, practice mode ${d.practice}%`);
+}
+function turnLevel(step){
+  levelNow=(levelNow+step+LEVELS.length)%LEVELS.length;
+  showLevel();
+  $('levelPage').animate(calm.matches?[{opacity:0},{opacity:1}]:[{translate:step*700+'px 0',opacity:0},{translate:'0 0',opacity:1}],{duration:calm.matches?150:350,easing:'cubic-bezier(.2,1.1,.4,1)'});
+}
+// Info button: attempts and jumps come from dashgeo-level-stats (for example [{"attempts":3,"jumps":20}])
+let statsOpen=false;
+function levelInfo(){
+  const d=levelData(levelNow);
+  const all=readJSON('level-stats',[]),mine=(Array.isArray(all)&&all[levelNow])||{};
+  $('lsName').textContent=LEVELS[levelNow].name;
+  $('lsAttempts').textContent=count(mine.attempts);
+  $('lsJumps').textContent=count(mine.jumps);
+  $('lsNormal').textContent=d.normal+'%';
+  $('lsPractice').textContent=d.practice+'%';
+  statsOpen=true;
+  $('levelStats').style.display='';
+  const box=$('levelStatsBox');
+  box.style.transformOrigin='172.5px 109.5px';
+  box.animate(calm.matches?[{opacity:0},{opacity:1}]:[{transform:'scale(.3)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:calm.matches?150:350,easing:'cubic-bezier(.3,1.5,.5,1)'});
+  $('levelStatsOk').focus({focusVisible:false});
+}
+function closeLevelStats(){
+  statsOpen=false;
+  $('levelStats').style.display='none';
+  document.querySelector('[aria-label="Level info"]').focus({focusVisible:false});
+}
+let swiped=false;
+// The game itself is in main/game/engine.js
+const GAME_HOOKS={
+  volume:()=>song.volume,
+  musicOn:()=>musicOn,
+  calm:()=>lowDetail,
+  getVolume:n=>n==='music'?song.volume:sfxVolume,
+  setVolume:(n,v)=>SLIDERS[n](v),
+  fullscreen:()=>toggleFullscreen(),
+  // Settings opens over the paused level, then goes back to it
+  settings(done){
+    const ov=document.querySelector('.overlay');
+    ov.style.display='';
+    openWindow('settings');
+    afterClose=()=>{
+      afterClose=null;song.pause();
+      ov.style.display='none';
+      openWindow('levels');
+      opener=document.querySelector('#menu [aria-label="Play"]');
+      done();
+    };
+  },
+  best:(i,key)=>levelData(i)[key==='practice'?'practice':'normal'],
+  setBest(i,key,value){const all=readJSON(key,[]),list=Array.isArray(all)?all:[];list[i]=value;save(key,JSON.stringify(Array.from(list,v=>v||0)))},
+  addStats(i,add){
+    const st=readJSON('stats',{})||{},all=readJSON('level-stats',[]),list=Array.isArray(all)?all:[],mine=list[i]||{};
+    for(const k of['jumps','attempts','deaths'])st[k]=count(st[k])+add[k];
+    for(const k of['jumps','attempts'])mine[k]=count(mine[k])+add[k];
+    list[i]=mine;save('stats',JSON.stringify(st));save('level-stats',JSON.stringify(Array.from(list,v=>v||{})));
+  },
+  saveCoins(i,bits){
+    const all=readJSON('level-coins',[]),list=Array.isArray(all)?all:[],old=list[i]||[];
+    list[i]=[0,1,2].map(k=>old[k]||bits>>k&1?1:0);
+    save('level-coins',JSON.stringify(Array.from(list,v=>v||[])));
+    const st=readJSON('stats',{})||{};
+    st.coins=list.flat().filter(Boolean).length;save('stats',JSON.stringify(st));
+  }
+};
+function playLevel(){
+  if(swiped)return;
+  stopTune();
+  song.pause();
+  $('menu').style.display='none';
+  document.querySelector('.overlay').style.display='none';
+  GD_GAME.start(levelNow,GAME_HOOKS,()=>{
+    $('menu').style.display='';
+    document.querySelector('.overlay').style.display='';
+    showLevel();playSong();
+    $('levelCard').focus({focusVisible:false});
+  });
+}
+document.addEventListener('keydown',e=>{
+  if(openWin!=='levels'||statsOpen)return;
+  if(e.key==='ArrowLeft')turnLevel(-1);
+  if(e.key==='ArrowRight')turnLevel(1);
+});
+// Swipe left or right to change level
+let swipeX=null;
+$('levels').addEventListener('pointerdown',e=>{swipeX=e.clientX;swiped=false});
+window.addEventListener('pointerup',e=>{
+  if(swipeX===null)return;
+  const d=e.clientX-swipeX;swipeX=null;
+  if(openWin==='levels'&&Math.abs(d)>50){swiped=true;turnLevel(d<0?1:-1);setTimeout(()=>swiped=false,50)}
+});
+window.addEventListener('pointercancel',()=>swipeX=null);
+const SLIDERS={};
+function makeSlider(name,initial,apply){
+  const el=$(name+'Slider'),knob=el.querySelector('.knob'),clip=$(name+'Clip').firstElementChild;
+  const MIN=490,LEN=490; // knob travel, in the window's own units
+  let value;
+  const set=v=>{
+    value=Math.round(Math.min(1,Math.max(0,v))*100)/100;
+    knob.setAttribute('transform',`translate(${MIN+LEN*value} 0)`);
+    clip.setAttribute('width',LEN*value);
+    el.setAttribute('aria-valuenow',Math.round(value*100));
+    apply(value);
+  };
+  const change=v=>{set(v);save(name+'-volume',value)};
+  SLIDERS[name]=change;
+  const fromPointer=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(el.getScreenCTM().inverse());change((p.x-MIN)/LEN)};
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);fromPointer(e)});
+  el.addEventListener('pointermove',e=>{if(el.hasPointerCapture(e.pointerId))fromPointer(e)});
+  el.addEventListener('keydown',e=>{
+    const step={ArrowLeft:-.05,ArrowDown:-.05,ArrowRight:.05,ArrowUp:.05}[e.key];
+    if(step)change(value+step);else if(e.key==='Home')change(0);else if(e.key==='End')change(1);else return;
+    e.preventDefault();
+  });
+  const start=Number(load(name+'-volume',initial));
+  set(Number.isFinite(start)?start:initial);
+}
+makeSlider('music',.5,v=>{song.volume=v;if(tuneNow>=0)tune.volume=v});
+makeSlider('sfx',1,v=>sfxVolume=v);
+
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(OPT.away)song.pause()}else playSong()});
+window.addEventListener('blur',()=>{if(OPT.away)song.pause()});
+window.addEventListener('focus',playSong);
+// Browsers often block sound until the first click or key press
+document.addEventListener('click',playSong);
+document.addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.key.toLowerCase()==='m')toggleMusic();else playSong();
+  if(e.key.toLowerCase()==='f')toggleFullscreen();
+});
+playSong();
+</script>
+<script src="main/assets/icons/kit-data.js"></script>
+<script src="main/kit.js"></script>
+<script src="main/config.js?v=20261203b"></script>
+<script src="main/online.js?v=20261203b"></script>
+</body>
+</html>

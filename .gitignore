@@ -1,0 +1,19 @@
+# Private settings: never upload these
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.key
+*.pem
+secrets*
+wrangler.toml
+wrangler.jsonc
+.wrangler/
+
+# Save files and tool folders
+DashGeo-save.json
+node_modules/
+.vscode/
+.claude/
+Thumbs.db
+.DS_Store
