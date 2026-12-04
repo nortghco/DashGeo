@@ -620,7 +620,7 @@ function draw(){
     cx.strokeStyle='#fff';cx.lineWidth=.8;cx.strokeRect(x-1,8,w+2,9);
     if(opt.percent)word(text,x+w+30,12.5,8);
   }else if(opt.percent)word(text,W/2,14,10);
-  if(opt.attempt&&p.x<900)word('Attempt '+attempt,(attempt>1?290:330)-camX,Y(158),22);
+  if(opt.attempt&&p.x<900&&!p.won)word('Attempt '+attempt,(attempt>1?290:330)-camX,Y(158),22);
   if(p.dead&&newBest)word(percent()+'%',W/2,H*.5,24);
   if(practice&&running)word('Z checkpoint   X remove',W/2,H-12,8);
   if(opt.fps)word(fpsShown+' FPS',32,12,8);
@@ -783,10 +783,13 @@ function panel(kind){
     return;
   }
   const sec=Math.floor(p.t),time=String(sec/60|0).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
-  el.querySelector('h2').textContent=`Attempts: ${attempt}\nJumps: ${p.jumps}\nTime: ${time}`;
-  el.querySelector('.gMsg').textContent=WIN_WORDS[Math.random()*WIN_WORDS.length|0];
+  const lines=[`Attempts: ${attempt}`,`Jumps: ${p.jumps}`,`Time: ${time}`],message=WIN_WORDS[Math.random()*WIN_WORDS.length|0];
+  // drawn in the game's lettering; the hidden heading keeps the text for screen readers
+  el.querySelector('h2').textContent=lines.join(', ')+'. '+message;
+  el.querySelectorAll('.gStats g').forEach((g,k)=>svgWord(g,lines[k],450,42+72*k,50));
+  svgWord(el.querySelector('.gMsg g'),message,450,45,58);
   el.querySelector('p').textContent=practice?'Practice finished!':'';
-  el.querySelector('[data-a=replay]').focus();
+  el.querySelector('[data-a=replay]').focus({focusVisible:false});
 }
 const wordWidth=(text,size)=>[...text].reduce((n,c)=>n+GD_DATA.font[c][6],0)*size/FONT_CAP;
 function showOptions(on){
@@ -878,7 +881,7 @@ function exit(){
 function build(){
   box=document.createElement('div');box.className='gBox';
   const b=(a,l)=>`<button data-a="${a}" aria-label="${l}"><img src="${DIR+a}.png" alt=""></button>`;
-  box.innerHTML=`<canvas tabindex="0" role="img" aria-label="Stereo Madness. Press Space to jump, Escape to pause."></canvas><div class="gHud"><div class="gPause">${b('pause','Pause')}</div><div class="gNote"><img src="${DIR}newbest.png" alt="New best"><b></b></div><div class="gPanel"><div class="gWin"><img class="gDone" src="${DIR}complete.png" alt="Level complete"><h2></h2><b class="gMsg"></b><p></p><div>${b('replay','Restart')}${b('menu','Back to levels')}</div></div></div>${menuHTML()}${optionsHTML()}</div>`;
+  box.innerHTML=`<canvas tabindex="0" role="img" aria-label="Stereo Madness. Press Space to jump, Escape to pause."></canvas><div class="gHud"><div class="gPause">${b('pause','Pause')}</div><div class="gNote"><img src="${DIR}newbest.png" alt="New best"><b></b></div><div class="gPanel"><div class="gWin"><img class="gFrame gTop" src="main/assets/online/t-top.png" alt=""><img class="gFrame gLeft" src="main/assets/online/t-side.png" alt=""><img class="gFrame gRight" src="main/assets/online/t-side.png" alt=""><img class="gFrame gBottom" src="main/assets/online/t-bottom.png" alt=""><img class="gDone" src="${DIR}complete.png" alt="Level complete"><h2 class="gHide"></h2><svg class="gStats" viewBox="0 0 900 230" aria-hidden="true"><g></g><g></g><g></g></svg><svg class="gMsg" viewBox="0 0 900 90" aria-hidden="true"><g></g></svg><p></p><div>${b('replay','Restart')}${b('menu','Back to levels')}</div></div></div>${menuHTML()}${optionsHTML()}</div>`;
   document.querySelector('.game').append(box);
   cv=box.querySelector('canvas');cx=cv.getContext('2d',{alpha:false});hud=box.querySelector('.gHud');
   music=new Audio();music.preload='auto';

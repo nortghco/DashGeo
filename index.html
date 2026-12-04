@@ -74,17 +74,21 @@ image{image-rendering:pixelated}
 .gNote{position:absolute;left:0;right:0;top:26%;font-size:min(7vw,11vh);text-shadow:0 0 6px #000,0 3px 0 #000}
 .gNote img{display:block;width:44%;margin:0 auto}
 .gPanel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;pointer-events:auto}
-.gWin{position:relative;margin-top:4vh;width:min(58vw,92vh);padding:3.2% 4% 0;background:#0a1838f2;border:min(.9vw,1.4vh) solid #7be02a;outline:3px solid #000;box-shadow:inset 0 0 0 3px #000,0 6px 18px #000a;border-radius:6px;animation:gDrop .7s cubic-bezier(.25,1.35,.45,1) both}
-.gWin::before{content:'';position:absolute;left:-3%;right:-3%;top:calc(-1 * min(3vw,4.6vh));height:min(2.6vw,4vh);background:linear-gradient(90deg,#26dede 0 7%,#9df048 7% 93%,#26dede 93%);border:3px solid #000;border-radius:5px}
-@keyframes gDrop{from{transform:translateY(-130%)}}
-.gPanel h2{font:900 min(2.4vw,3.6vh)/1.35 "Arial Black",Arial,sans-serif;color:#ffd23a;text-shadow:0 2px 0 #000,0 0 3px #000;margin:2% 0 1%;white-space:pre}
-.gMsg{display:block;font:900 min(2.6vw,3.9vh) "Arial Black",Arial,sans-serif;color:#fff;text-shadow:0 2px 0 #000,0 0 3px #000;margin:2% 0}
-.gPanel p{font-size:min(2vw,3vh);margin:1% 0;color:#7ff}
-.gWin{display:flex;flex-direction:column;align-items:center;text-align:center}
-.gWin>div{display:flex;align-items:center;justify-content:space-between;width:116%;margin:2% 0 -6%}
+.gWin{position:relative;margin-top:7vh;width:min(54vw,86vh);padding:3% 5% 0;background:#0b1636f2;display:flex;flex-direction:column;align-items:center;text-align:center;animation:gDrop .7s cubic-bezier(.25,1.35,.45,1) both}
+.gFrame{position:absolute;pointer-events:none}
+.gTop{left:-3.5%;width:107%;top:calc(-1 * min(4.6vw,7.4vh));height:min(6.6vw,10.6vh)}
+.gBottom{left:-2.8%;width:105.6%;bottom:calc(-1 * min(3.6vw,5.8vh));height:min(6.2vw,10vh)}
+.gLeft,.gRight{top:2%;height:97%;width:min(3.4vw,5.4vh)}
+.gLeft{left:calc(-1 * min(1.7vw,2.7vh))}.gRight{right:calc(-1 * min(1.7vw,2.7vh));transform:scaleX(-1)}
+@keyframes gDrop{from{transform:translateY(-140%)}}
+.gHide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.gStats{width:78%;filter:sepia(1) saturate(9) hue-rotate(-8deg) brightness(.95) drop-shadow(0 2px 0 #000);margin-top:2%}
+.gMsg{width:78%;filter:drop-shadow(0 2px 0 #000);margin:1% 0}
+.gPanel p{font-size:min(2vw,3vh);margin:0;color:#7ff}
+.gWin>div{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;width:112%;margin:1% 0 -7%}
 .gWin>div img{width:min(9vw,14vh)}
 .gPanel [aria-pressed=true]{filter:drop-shadow(0 0 8px #0ff)}
-.gDone{width:92%}
+.gDone{width:88%;position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){.gWin{animation:none}}
 .gBtn[aria-checked=true] .off,.gBtn[aria-checked=false] .on{display:none}
 .gMenu{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto}
@@ -715,7 +719,7 @@ image{image-rendering:pixelated}
 </main>
 <script src="main/game/levels.js"></script>
 <script src="main/game/levels2.js"></script>
-<script src="main/game/engine.js?v=20261204f"></script>
+<script src="main/game/engine.js?v=20261204h"></script>
 <audio id="song" src="main/song/GD%20Menu%20Theme.mp3" preload="auto"></audio>
 <script>
 let statusTimer;
@@ -1204,7 +1208,7 @@ playSong();
 </script>
 <script src="main/assets/icons/kit-data.js"></script>
 <script src="main/kit.js"></script>
-<script src="main/config.js?v=20261204f"></script>
-<script src="main/online.js?v=20261204f"></script>
+<script src="main/config.js?v=20261204h"></script>
+<script src="main/online.js?v=20261204h"></script>
 </body>
 </html>
