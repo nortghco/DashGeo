@@ -74,21 +74,26 @@ image{image-rendering:pixelated}
 .gNote{position:absolute;left:0;right:0;top:26%;font-size:min(7vw,11vh);text-shadow:0 0 6px #000,0 3px 0 #000}
 .gNote img{display:block;width:44%;margin:0 auto}
 .gPanel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto}
-.gWin{position:relative;margin:0;width:min(54vw,86vh);padding:3% 5% 0;background:#0b1636f2;display:flex;flex-direction:column;align-items:center;text-align:center;animation:gDrop .7s cubic-bezier(.25,1.35,.45,1) both}
+.gWin{position:relative;margin:0;width:min(66vw,104vh);padding:3.6% 6% 0;background:radial-gradient(ellipse at 50% 0%,#1d3f86,#0b1735 72%);box-shadow:0 12px 40px #000c,0 0 70px #3cff8a40;display:flex;flex-direction:column;align-items:center;text-align:center;animation:gDrop .75s cubic-bezier(.25,1.35,.45,1) both}
 .gFrame{position:absolute;pointer-events:none}
-.gTop{left:-3.5%;width:107%;top:calc(-1 * min(4.6vw,7.4vh));height:min(6.6vw,10.6vh)}
-.gBottom{left:-2.8%;width:105.6%;bottom:calc(-1 * min(3.6vw,5.8vh));height:min(6.2vw,10vh)}
-.gLeft,.gRight{top:2%;height:97%;width:min(3.4vw,5.4vh)}
-.gLeft{left:calc(-1 * min(1.7vw,2.7vh))}.gRight{right:calc(-1 * min(1.7vw,2.7vh));transform:scaleX(-1)}
+.gTop{left:-3.5%;width:107%;top:calc(-1 * min(5.6vw,9vh));height:min(8vw,12.9vh)}
+.gBottom{left:-2.8%;width:105.6%;bottom:calc(-1 * min(4.4vw,7vh));height:min(7.6vw,12.2vh)}
+.gLeft,.gRight{top:2%;height:97%;width:min(4.1vw,6.6vh)}
+.gLeft{left:calc(-1 * min(2.1vw,3.3vh))}.gRight{right:calc(-1 * min(2.1vw,3.3vh));transform:scaleX(-1)}
 @keyframes gDrop{from{transform:translateY(-100vh)}}
+@keyframes gFade{from{opacity:0;transform:translateY(12px)}}
+@keyframes gPop{0%{opacity:0;transform:scale(.2)}70%{opacity:1;transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes gPulse{50%{transform:scale(1.04);filter:drop-shadow(0 0 10px #8dff3a99)}}
 .gHide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
-.gStats{width:78%;filter:sepia(1) saturate(9) hue-rotate(-8deg) brightness(.95) drop-shadow(0 2px 0 #000);margin-top:2%}
-.gMsg{width:78%;filter:drop-shadow(0 2px 0 #000);margin:1% 0}
+.gStats{width:66%;padding:2.2% 3%;margin-top:2.5%;background:#00000059;border-radius:18px;box-shadow:inset 0 0 0 2px #ffffff14;filter:sepia(1) saturate(9) hue-rotate(-8deg) brightness(.97) drop-shadow(0 2px 0 #000);animation:gFade .5s .55s both}
+.gMsg{width:80%;margin:2.5% 0 1%;filter:drop-shadow(0 3px 0 #000) drop-shadow(0 0 8px #7dffb0aa);animation:gPop .55s .85s both}
 .gPanel p{font-size:min(2vw,3vh);margin:0;color:#7ff}
-.gWin>div{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;width:112%;margin:1% 0 -7%}
-.gWin>div img{width:min(9vw,14vh)}
+.gWin>div{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;width:114%;margin:1% 0 -8.5%}
+.gWin>div img{width:min(11vw,17.5vh);filter:drop-shadow(0 4px 4px #0008)}
+.gWin>div button:hover{transform:scale(1.12) rotate(-4deg)}
 .gPanel [aria-pressed=true]{filter:drop-shadow(0 0 8px #0ff)}
-.gDone{width:88%;position:relative;z-index:1}
+.gDone{width:94%;position:relative;z-index:1;filter:drop-shadow(0 4px 0 #000a);animation:gPulse 2.4s 1s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.gStats,.gMsg,.gDone{animation:none}}
 @media(prefers-reduced-motion:reduce){.gWin{animation:none}}
 .gBtn[aria-checked=true] .off,.gBtn[aria-checked=false] .on{display:none}
 .gMenu{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto}
@@ -719,7 +724,7 @@ image{image-rendering:pixelated}
 </main>
 <script src="main/game/levels.js"></script>
 <script src="main/game/levels2.js"></script>
-<script src="main/game/engine.js?v=20261204i"></script>
+<script src="main/game/engine.js?v=20261204k"></script>
 <audio id="song" src="main/song/GD%20Menu%20Theme.mp3" preload="auto"></audio>
 <script>
 let statusTimer;
@@ -1208,7 +1213,7 @@ playSong();
 </script>
 <script src="main/assets/icons/kit-data.js"></script>
 <script src="main/kit.js"></script>
-<script src="main/config.js?v=20261204i"></script>
-<script src="main/online.js?v=20261204i"></script>
+<script src="main/config.js?v=20261204k"></script>
+<script src="main/online.js?v=20261204k"></script>
 </body>
 </html>

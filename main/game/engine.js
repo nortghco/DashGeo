@@ -786,7 +786,7 @@ function panel(kind){
   const lines=[`Attempts: ${attempt}`,`Jumps: ${p.jumps}`,`Time: ${time}`],message=WIN_WORDS[Math.random()*WIN_WORDS.length|0];
   // drawn in the game's lettering; the hidden heading keeps the text for screen readers
   el.querySelector('h2').textContent=lines.join(', ')+'. '+message;
-  el.querySelectorAll('.gStats g').forEach((g,k)=>svgWord(g,lines[k],450,42+72*k,50));
+  el.querySelectorAll('.gStats g').forEach((g,k)=>svgWord(g,lines[k],450,46+78*k,64));
   svgWord(el.querySelector('.gMsg g'),message,450,45,58);
   el.querySelector('p').textContent=practice?'Practice finished!':'';
   el.querySelector('[data-a=replay]').focus({focusVisible:false});
@@ -881,7 +881,7 @@ function exit(){
 function build(){
   box=document.createElement('div');box.className='gBox';
   const b=(a,l)=>`<button data-a="${a}" aria-label="${l}"><img src="${DIR+a}.png" alt=""></button>`;
-  box.innerHTML=`<canvas tabindex="0" role="img" aria-label="Stereo Madness. Press Space to jump, Escape to pause."></canvas><div class="gHud"><div class="gPause">${b('pause','Pause')}</div><div class="gNote"><img src="${DIR}newbest.png" alt="New best"><b></b></div><div class="gPanel"><div class="gWin"><img class="gFrame gTop" src="main/assets/online/t-top.png" alt=""><img class="gFrame gLeft" src="main/assets/online/t-side.png" alt=""><img class="gFrame gRight" src="main/assets/online/t-side.png" alt=""><img class="gFrame gBottom" src="main/assets/online/t-bottom.png" alt=""><img class="gDone" src="${DIR}complete.png" alt="Level complete"><h2 class="gHide"></h2><svg class="gStats" viewBox="0 0 900 230" aria-hidden="true"><g></g><g></g><g></g></svg><svg class="gMsg" viewBox="0 0 900 90" aria-hidden="true"><g></g></svg><p></p><div>${b('replay','Restart')}${b('menu','Back to levels')}</div></div></div>${menuHTML()}${optionsHTML()}</div>`;
+  box.innerHTML=`<canvas tabindex="0" role="img" aria-label="Stereo Madness. Press Space to jump, Escape to pause."></canvas><div class="gHud"><div class="gPause">${b('pause','Pause')}</div><div class="gNote"><img src="${DIR}newbest.png" alt="New best"><b></b></div><div class="gPanel"><div class="gWin"><img class="gFrame gTop" src="main/assets/online/t-top.png" alt=""><img class="gFrame gLeft" src="main/assets/online/t-side.png" alt=""><img class="gFrame gRight" src="main/assets/online/t-side.png" alt=""><img class="gFrame gBottom" src="main/assets/online/t-bottom.png" alt=""><img class="gDone" src="${DIR}complete.png" alt="Level complete"><h2 class="gHide"></h2><svg class="gStats" viewBox="0 0 900 240" aria-hidden="true"><g></g><g></g><g></g></svg><svg class="gMsg" viewBox="0 0 900 90" aria-hidden="true"><g></g></svg><p></p><div>${b('replay','Restart')}${b('menu','Back to levels')}</div></div></div>${menuHTML()}${optionsHTML()}</div>`;
   document.querySelector('.game').append(box);
   cv=box.querySelector('canvas');cx=cv.getContext('2d',{alpha:false});hud=box.querySelector('.gHud');
   music=new Audio();music.preload='auto';
