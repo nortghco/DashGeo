@@ -268,7 +268,7 @@ const opt={};
 for(const[k,,d]of OPTIONS)opt[k]=!!d;
 try{const v=JSON.parse(localStorage.getItem('dashgeo-game-options'));for(const k in opt)if(v&&typeof v[k]==='boolean')opt[k]=v[k]}catch{}
 const DIR='main/game/',H=320,BASE=230;
-let SX=0,pull=0,W,PX,cv,cx,box,hud,music,running=false,open=false,raf=0,last=0,left=0,p,cam,hold,tap=0,ring=1,away=false,synced=0,boost=false,lastRing=-1,lastPad=-1,attempt,practice=false,flags=[],parts=[],wait=0,onExit,hooks,sceneFloor,sceneCeil,best,firstSave,newBest=0;
+let SX=0,pull=0,shrink=0,W,PX,cv,cx,box,hud,music,running=false,open=false,raf=0,last=0,left=0,p,cam,hold,tap=0,ring=1,away=false,synced=0,boost=false,lastRing=-1,lastPad=-1,attempt,practice=false,flags=[],parts=[],wait=0,onExit,hooks,sceneFloor,sceneCeil,best,firstSave,newBest=0;
 const img={};
 function pic(n){const i=new Image();i.src=DIR+n+'.png';return img[n]=i}
 // ---- levels 11 and up: every picture is ready as an item, grouped by layer, sorted by x ----
@@ -380,7 +380,7 @@ function drawItems(from,to,camX,Y,front,glow,pulse){
   cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
 }
 function drawPlayer(q,Y,between){
-  const c=Math.cos(q.rot)*K,n=Math.sin(q.rot)*K,fl=q.g,m=q.mini?.6:1;
+  const turn=q.rot+shrink*Math.PI*3,c=Math.cos(turn)*K,n=Math.sin(turn)*K,fl=q.g,m=(q.mini?.6:1)*(1-.55*shrink);
   cx.setTransform(c*m,n*m,-n*fl*m,c*fl*m,SX*K,Y(q.y+(q.y-q.ly)*between+pull)*K);
   if(q.ship){
     if(kit.ship){cx.drawImage(kit.cube,-11,-20,22,22);cx.drawImage(kit.ship,-20,-16,40,40)}
@@ -402,7 +402,7 @@ let kit={spark:'#1effc0',c2:'#00ffff',trail:1,death:1,frames:[]};
 const boom=new Image();boom.src='main/assets/icons/explosions.png';
 // ribbon behind the player: [half width, see-through, number of lines]
 const TRAILS=[[5,.5,1],[3,.8,1],[8,.35,1],[2,.9,2],[6,.6,3],[10,.25,1],[4,1,1]];
-let path=[],dead=0,wonAt=0;
+let path=[],dead=0,wonAt=0,bits=[],bitsAt=0,pops=[],shown=false;
 // the end of the level: a glowing wall with a grid behind it, and light when the level is beaten
 function endWall(ex){
   if(ex<W){
@@ -416,20 +416,45 @@ function endWall(ex){
   g.addColorStop(0,'#00ff6a00');g.addColorStop(.65,'#1cff8a70');g.addColorStop(1,'#9dffe0');
   cx.fillStyle=g;cx.fillRect(ex-80,0,80,H);
   cx.fillStyle='#fff';cx.fillRect(ex-1.5,0,3,H);
-  if(!p.won||hooks.calm())return;
-  const t=(performance.now()-wonAt)/1000,mid=H/2;
-  cx.globalCompositeOperation='lighter';
-  for(let i=0;i<3;i++){
-    const a=Math.PI+(i-1)*.42+Math.sin(t*1.4+i*2.1)*.22,w=.025+.018*i;
-    cx.fillStyle=`rgba(40,255,150,${.28+.1*i})`;cx.beginPath();cx.moveTo(ex,mid+(i-1)*40);
-    cx.lineTo(ex+Math.cos(a-w)*1600,mid+Math.sin(a-w)*1600);cx.lineTo(ex+Math.cos(a+w)*1600,mid+Math.sin(a+w)*1600);cx.fill();
+  const calm=hooks.calm(),now=performance.now(),dt=Math.min(.05,(now-bitsAt)/1000);bitsAt=now;
+  // small green squares float up in front of the wall
+  if(!calm&&opt.particles){
+    for(let k=0;k<2;k++)if(bits.length<70)bits.push({x:Math.random()*90,y:H*(.35+Math.random()*.75),v:20+Math.random()*45,s:1.5+Math.random()*2.5,life:1});
+    cx.fillStyle='#6dff8c';
+    let keep=0;
+    for(const b of bits){b.y-=b.v*dt;b.x+=b.v*.15*dt;b.life-=dt*.55;if(b.life<=0||b.y<0)continue;cx.globalAlpha=Math.min(1,b.life*1.5);cx.fillRect(ex-b.x,b.y,b.s,b.s);bits[keep++]=b}
+    bits.length=keep;cx.globalAlpha=1;
+  }
+  if(!p.won||calm)return;
+  const t=(now-wonAt)/1000,mid=H/2;
+  // first a big flash that grows out of the wall
+  if(t<.55){cx.globalAlpha=.8*(1-t/.55);cx.fillStyle='#55ff95';cx.beginPath();cx.arc(ex,mid,30+t*900,0,7);cx.fill();cx.globalAlpha=1}
+  // then a fan of beams that opens up and sways
+  const open=Math.min(1,t/1.1);
+  for(let i=0;i<9;i++){
+    const a=Math.PI+(i-4)*.2*open+Math.sin(t*1.1+i*1.7)*.05,w=.012+.012*open;
+    cx.fillStyle=`rgba(70,255,150,${.3+.08*(i%3)})`;cx.beginPath();cx.moveTo(ex,mid);
+    cx.lineTo(ex+Math.cos(a-w)*1800,mid+Math.sin(a-w)*1800);cx.lineTo(ex+Math.cos(a+w)*1800,mid+Math.sin(a+w)*1800);cx.fill();
   }
   cx.lineWidth=2;
   for(let i=0;i<4;i++){
-    const r=(t*230+i*120)%480;
-    cx.strokeStyle=`rgba(60,255,150,${(1-r/480)*.85})`;cx.beginPath();cx.arc(ex,mid,r,Math.PI/2,Math.PI*1.5);cx.stroke();
+    const r=(Math.max(0,t-.2)*260+i*130)%520;
+    cx.strokeStyle=`rgba(90,255,170,${(1-r/520)*.8})`;cx.beginPath();cx.arc(ex,mid,r,Math.PI/2,Math.PI*1.5);cx.stroke();
+  }
+  // "Level complete" drops in with a flash and cyan bubbles
+  const tt=t-1.2;
+  if(tt>0){
+    if(tt<.45){cx.globalAlpha=.55*(1-tt/.45);cx.fillStyle='#46ff7a';cx.fillRect(0,0,W,H);cx.globalAlpha=1}
+    if(!pops.length)for(let i=0;i<7;i++)pops.push({x:W*(.28+Math.random()*.44),y:H*(.35+Math.random()*.4),r:18+Math.random()*30,d:Math.random()*.5});
+    cx.globalCompositeOperation='lighter';
+    for(const b of pops){const q=(tt-b.d)/1.4;if(q<0||q>1)continue;cx.globalAlpha=.75*(1-q);cx.fillStyle='#3df0ff';cx.beginPath();cx.arc(b.x,b.y,b.r*(.5+q*1.4),0,7);cx.fill()}
+    cx.globalAlpha=1;
   }
   cx.globalCompositeOperation='source-over';
+  if(tt>0&&!shown&&img.complete&&img.complete.naturalWidth){
+    const k=tt<.25?1.6-2.4*tt:1,w=Math.min(W*.62,330)*k,h=w*img.complete.naturalHeight/img.complete.naturalWidth;
+    cx.drawImage(img.complete,W/2-w/2,H*.42-h/2,w,h);
+  }
 }
 function drawTrail(camX,Y){
   const n=path.length;
@@ -511,8 +536,8 @@ function draw(){
   if(mirrored!==p.mirror){mirrored=p.mirror;cv.style.transform=mirrored?'scaleX(-1)':''}
   const px=p.x+(running&&!p.dead&&!p.won?(left-STEP)*p.speed:0),Y=y=>BASE+cam-y,calm=hooks.calm();
   // like GD: near the end the screen stops, so the wall waits at the right edge and the player runs into it
-  const camX=Math.min(px-PX,END-W+28),near=Math.max(0,Math.min(1,(px-(END-(W-PX)*.75))/((W-PX)*.75)));
-  SX=px-camX;pull=near*near*(BASE+cam-H/2-p.y);
+  const camX=Math.min(px-PX,END-W+28),near=Math.max(0,Math.min(1,(px-(END-(W-PX)*.9))/((W-PX)*.9)));
+  SX=px-camX;pull=Math.sin(near*Math.PI/2)*(BASE+cam-H/2-p.y)+Math.sin(near*Math.PI)*40;shrink=near*near;
   frames++;
   colorsAt(p.x);
   cx.setTransform(K,0,0,K,0,0);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
@@ -699,16 +724,22 @@ function die(){
   flush();
 }
 function win(){
-  wonAt=performance.now();
+  wonAt=performance.now();pops=[];shown=false;
   spray(80,p.x,p.y+pull,'#8dff3a',260,1);
   saveBest();
   if(!practice)hooks.saveCoins(level,p.coins);
   flush();
   wait=9;
   const token=attempt;
-  setTimeout(()=>{if(open&&p.won&&attempt===token){running=false;music.pause();panel('win')}},1500);
+  setTimeout(()=>{if(open&&p.won&&attempt===token){running=false;music.pause();shown=true;panel('win');afterglow(token)}},2700);
+}
+// keeps the beams moving under the win panel
+function afterglow(token){
+  if(!open||!p.won||attempt!==token||running||hud.querySelector('.gPanel').style.display==='none')return;
+  draw();requestAnimationFrame(()=>afterglow(token));
 }
 function begin(){
+  bits=[];
   note('');
   attempt++;firstSave.attempts++;
   const f=practice&&flags.length?flags[flags.length-1]:null;
@@ -732,6 +763,7 @@ function note(text,nb){
   n.style.display=text?'':'none';
   n.querySelector('b').textContent=text;n.querySelector('img').style.display=nb?'':'none';
 }
+const WIN_WORDS=['Skillful!','Well done!','Awesome!','Good job!','Impressive!','Nice one!','Amazing!'];
 function panel(kind){
   const el=hud.querySelector('.gPanel'),menu=hud.querySelector('.gPaused');
   el.style.display=kind==='win'?'':'none';
@@ -750,7 +782,9 @@ function panel(kind){
     menu.querySelector('[data-a=resume]').focus({focusVisible:false});
     return;
   }
-  el.querySelector('h2').textContent=`Attempts: ${attempt}   Jumps: ${p.jumps}`;
+  const sec=Math.floor(p.t),time=String(sec/60|0).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+  el.querySelector('h2').textContent=`Attempts: ${attempt}\nJumps: ${p.jumps}\nTime: ${time}`;
+  el.querySelector('.gMsg').textContent=WIN_WORDS[Math.random()*WIN_WORDS.length|0];
   el.querySelector('p').textContent=practice?'Practice finished!':'';
   el.querySelector('[data-a=replay]').focus();
 }
@@ -844,11 +878,11 @@ function exit(){
 function build(){
   box=document.createElement('div');box.className='gBox';
   const b=(a,l)=>`<button data-a="${a}" aria-label="${l}"><img src="${DIR+a}.png" alt=""></button>`;
-  box.innerHTML=`<canvas tabindex="0" role="img" aria-label="Stereo Madness. Press Space to jump, Escape to pause."></canvas><div class="gHud"><div class="gPause">${b('pause','Pause')}</div><div class="gNote"><img src="${DIR}newbest.png" alt="New best"><b></b></div><div class="gPanel"><img class="gDone" src="${DIR}complete.png" alt="Level complete"><h2></h2><div>${b('replay','Restart')}${b('menu','Back to levels')}</div><p></p></div>${menuHTML()}${optionsHTML()}</div>`;
+  box.innerHTML=`<canvas tabindex="0" role="img" aria-label="Stereo Madness. Press Space to jump, Escape to pause."></canvas><div class="gHud"><div class="gPause">${b('pause','Pause')}</div><div class="gNote"><img src="${DIR}newbest.png" alt="New best"><b></b></div><div class="gPanel"><div class="gWin"><img class="gDone" src="${DIR}complete.png" alt="Level complete"><h2></h2><b class="gMsg"></b><p></p><div>${b('replay','Restart')}${b('menu','Back to levels')}</div></div></div>${menuHTML()}${optionsHTML()}</div>`;
   document.querySelector('.game').append(box);
   cv=box.querySelector('canvas');cx=cv.getContext('2d',{alpha:false});hud=box.querySelector('.gHud');
   music=new Audio();music.preload='auto';
-  for(const n of['atlas','bg','ground','font'])pic(n);
+  for(const n of['atlas','bg','ground','font','complete'])pic(n);
   box.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a)action(a.dataset.a)});
   for(const g of hud.querySelectorAll('.gSlide')){
     const n=g.dataset.slide,move=e=>setSlider(n,(new DOMPoint(e.clientX,e.clientY).matrixTransform(g.getScreenCTM().inverse()).x-SLIDE[n])/352);
