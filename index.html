@@ -187,6 +187,11 @@ image{image-rendering:pixelated}
 .oSlide:focus-visible{outline:4px solid #ffd83a;border-radius:20px}
 .oPause{position:absolute;inset:0;background:#000b}
 .oInfo.oSheet{z-index:auto}
+.oPop{background:#0007}.oPop>*{position:absolute}
+.oChoice{filter:brightness(.42) saturate(.6);border-radius:12px}.oChoice.on{filter:none}
+.oHot.oChoice:hover:enabled{filter:brightness(.8)}.oHot.oChoice.on:hover{filter:none}
+.oTile.on{outline:4px solid #ffd83a;outline-offset:3px;filter:none}.oTile{filter:none}
+.oBody.oTesting .oEdLow,.oBody.oTesting .oEdBar,.oBody.oTesting .oEdTop>*:not([aria-label="Stop playtest"]){visibility:hidden}
 .oSwatch{appearance:none;-webkit-appearance:none;border:3px solid #000;border-radius:12px;padding:0;background:none;overflow:hidden;cursor:pointer;box-shadow:3px 4px 0 #0005}
 .oSwatch::-webkit-color-swatch-wrapper{padding:0}.oSwatch::-webkit-color-swatch{border:0}.oSwatch::-moz-color-swatch{border:0}
 .oSwatch:disabled{opacity:.4;cursor:default}
@@ -701,7 +706,7 @@ image{image-rendering:pixelated}
 </main>
 <script src="main/game/levels.js"></script>
 <script src="main/game/levels2.js"></script>
-<script src="main/game/engine.js?v=20261203b"></script>
+<script src="main/game/engine.js?v=20261204a"></script>
 <audio id="song" src="main/song/GD%20Menu%20Theme.mp3" preload="auto"></audio>
 <script>
 let statusTimer;
@@ -1190,7 +1195,7 @@ playSong();
 </script>
 <script src="main/assets/icons/kit-data.js"></script>
 <script src="main/kit.js"></script>
-<script src="main/config.js?v=20261203b"></script>
-<script src="main/online.js?v=20261203b"></script>
+<script src="main/config.js?v=20261204a"></script>
+<script src="main/online.js?v=20261204a"></script>
 </body>
 </html>

@@ -59,7 +59,7 @@ function load(n){
 function firstAt(list,x){let a=0,b=list.length;while(a<b){const m=a+b>>1;if(list[m].x<x)a=m+1;else b=m}return a}
 // ---- physics (one step = 1/240 second) ----
 // g is 1 for normal gravity and -1 upside down; v is the speed away from the ground
-const SPEEDS=[251.16,311.58,387.42,468];
+const SPEEDS=[251.16,311.58,387.42,468,576];
 const broken=new Set(); // bricks that were smashed this attempt
 const fresh=()=>({x:0,y:15,ly:15,v:0,g:1,t:0,speed:SPEED,ground:true,can:true,jumping:false,ship:false,ball:false,ufo:false,wave:false,mini:false,mirror:false,two:null,slope:0,floor:0,ceil:Infinity,rot:0,spin:0,dead:false,won:false,jumps:0,coins:0,used:-1,pad:-1,pad2:-1,pad3:-1,ring:-1,was:false,buf:false,change:null});
 const clone=p=>({...p,two:p.two?{...p.two}:null});
@@ -81,6 +81,17 @@ function setMode(p,k,y){
   if(p.ship!==(k==='ship')||p.ball!==(k==='ball')||p.ufo!==(k==='ufo')||p.wave!==(k==='wave')){p.v*=.5;p.ground=p.can=p.jumping=false;p.spin=0;p.rot=0}
   p.ship=k==='ship';p.ball=k==='ball';p.ufo=k==='ufo';p.wave=k==='wave';
   limits(p,y);
+}
+// a level's own starting settings from the editor
+function prepare(p,s){
+  if(!s)return p;
+  p.speed=SPEEDS[s.speed]||SPEED;
+  if(s.mode&&s.mode!=='cube')setMode(p,s.mode,p.y);
+  if(s.mini)p.mini=true;
+  if(s.mirror)p.mirror=true;
+  if(s.flip){p.g=-1;p.ground=p.can=false}
+  if(s.dual&&!p.two){p.two={...p,two:null,isTwo:true,g:-p.g,v:0,jumps:0,coins:0,change:null};limits(p,p.y);limits(p.two,p.y)}
+  return p;
 }
 function flip(p,to){if(p.g!==to){p.g=to;p.v*=-.5;p.ground=p.can=p.jumping=false}}
 function step(p,hold){
@@ -391,7 +402,35 @@ let kit={spark:'#1effc0',c2:'#00ffff',trail:1,death:1,frames:[]};
 const boom=new Image();boom.src='main/assets/icons/explosions.png';
 // ribbon behind the player: [half width, see-through, number of lines]
 const TRAILS=[[5,.5,1],[3,.8,1],[8,.35,1],[2,.9,2],[6,.6,3],[10,.25,1],[4,1,1]];
-let path=[],dead=0;
+let path=[],dead=0,wonAt=0;
+// the end of the level: a glowing wall with a grid behind it, and light when the level is beaten
+function endWall(ex){
+  if(ex<W){
+    cx.fillStyle='#030a22';cx.fillRect(ex,0,W-ex,H);
+    cx.strokeStyle='#2b62ff70';cx.lineWidth=1;cx.beginPath();
+    for(let x=ex+15;x<W;x+=15){cx.moveTo(x,0);cx.lineTo(x,H)}
+    for(let y=H%15;y<H;y+=15){cx.moveTo(ex,y);cx.lineTo(W,y)}
+    cx.stroke();
+  }
+  const g=cx.createLinearGradient(ex-80,0,ex,0);
+  g.addColorStop(0,'#00ff6a00');g.addColorStop(.65,'#1cff8a70');g.addColorStop(1,'#9dffe0');
+  cx.fillStyle=g;cx.fillRect(ex-80,0,80,H);
+  cx.fillStyle='#fff';cx.fillRect(ex-1.5,0,3,H);
+  if(!p.won||hooks.calm())return;
+  const t=(performance.now()-wonAt)/1000,mid=H/2;
+  cx.globalCompositeOperation='lighter';
+  for(let i=0;i<3;i++){
+    const a=Math.PI+(i-1)*.42+Math.sin(t*1.4+i*2.1)*.22,w=.025+.018*i;
+    cx.fillStyle=`rgba(40,255,150,${.28+.1*i})`;cx.beginPath();cx.moveTo(ex,mid+(i-1)*40);
+    cx.lineTo(ex+Math.cos(a-w)*1600,mid+Math.sin(a-w)*1600);cx.lineTo(ex+Math.cos(a+w)*1600,mid+Math.sin(a+w)*1600);cx.fill();
+  }
+  cx.lineWidth=2;
+  for(let i=0;i<4;i++){
+    const r=(t*230+i*120)%480;
+    cx.strokeStyle=`rgba(60,255,150,${(1-r/480)*.85})`;cx.beginPath();cx.arc(ex,mid,r,Math.PI/2,Math.PI*1.5);cx.stroke();
+  }
+  cx.globalCompositeOperation='source-over';
+}
 function drawTrail(camX,Y){
   const n=path.length;
   if(n<2||!opt.particles||hooks.calm())return;
@@ -459,7 +498,7 @@ function tinted(which,pic,n){
 }
 function ground(y,camX,ceiling){
   if(ceiling?y<=0:y>=H)return;
-  const t=tinted(1,img.ground,256);
+  const t=tinted(1,img['ground'+(lv.gr||'')]||img.ground,256);
   for(let x=-(((camX%128)+128)%128);x<W;x+=128){
     if(ceiling){cx.setTransform(K,0,0,-K,x*K,y*K);cx.drawImage(t,0,0,128.3,128);cx.setTransform(K,0,0,K,0,0)}
     else cx.drawImage(t,x,y,128.3,128);
@@ -544,7 +583,7 @@ function draw(){
     cx.strokeStyle='#ff0';cx.strokeRect(PX-15,Y(p.y+15),30,30);cx.strokeRect(PX-4.5,Y(p.y+4.5),9,9);
   }
   const ex=END-camX;
-  if(ex<W){const g=cx.createLinearGradient(ex-60,0,ex,0);g.addColorStop(0,'#0f00');g.addColorStop(1,'#0f0a');cx.fillStyle=g;cx.fillRect(ex-60,0,60,H);cx.fillStyle='#000';cx.fillRect(ex,0,W,H)}
+  if(ex<W+80)endWall(ex);
   const pc=p.won?100:Math.min(99.99,Math.max(0,p.x/END*100)),text=p.won||!opt.decimals?Math.floor(pc)+'%':pc.toFixed(2)+'%';
   if(opt.bar){
     const w=Math.min(190,W*.4),x=W/2-w/2;
@@ -657,6 +696,7 @@ function die(){
   flush();
 }
 function win(){
+  wonAt=performance.now();
   spray(80,p.x,p.y,'#8dff3a',260,1);
   saveBest();
   if(!practice)hooks.saveCoins(level,p.coins);
@@ -670,7 +710,7 @@ function begin(){
   attempt++;firstSave.attempts++;
   const f=practice&&flags.length?flags[flags.length-1]:null;
   p=f?clone(f.p):fresh();
-  if(!f&&lv.set){p.speed=SPEEDS[lv.set.speed];if(lv.set.mode!=='cube')setMode(p,lv.set.mode,p.y)}
+  if(!f)prepare(p,lv.set);
   cam=f?f.cam:0;sceneFloor=p.floor;sceneCeil=p.ceil===Infinity?cam+420:p.ceil;
   // running well: use the screen's full sharpness from the next attempt on
   if(opt.sharp&&!full&&!tooMuch&&good>=6&&quality===1){full=true;good=0;size()}
@@ -854,7 +894,7 @@ async function start(n,h,done){
   hooks=h;onExit=done;
   if(!box)build();
   load(n);
-  for(const n of(lv.g?['atlas2']:[]).concat(lv.bg?['bg'+lv.bg]:[]))if(!img[n])pic(n);
+  for(const n of(lv.g?['atlas2']:[]).concat(lv.bg?['bg'+lv.bg]:[]).concat(lv.gr?['ground'+lv.gr]:[]))if(!img[n])pic(n);
   if(lv.songUrl===undefined)music.src='main/song/'+lv.song+'.mp3';else if(lv.songUrl)music.src=lv.songUrl;else{music.removeAttribute('src');music.load()}
   const custom=n===CUSTOM,title=hud.querySelector('.gName');
   title.style.display=custom?'none':'';
@@ -870,5 +910,5 @@ async function start(n,h,done){
   warmUp();
   begin();
 }
-return{startCustom,clone,svgWord,wordWidth,setKit:k=>{kit=k},start,load,step,fresh,get END(){return END},opt,isOpen:()=>open,debug:()=>({p,attempt,running,practice,flags:flags.length,music,hold}),set:v=>Object.assign(p,v)};
+return{loadCustom:data=>{GD_DATA.levels[CUSTOM]=data;level=-1;load(CUSTOM);return END},startState:s=>prepare(fresh(),s),startCustom,clone,svgWord,wordWidth,setKit:k=>{kit=k},start,load,step,fresh,get END(){return END},opt,isOpen:()=>open,debug:()=>({p,attempt,running,practice,flags:flags.length,music,hold}),set:v=>Object.assign(p,v)};
 })();

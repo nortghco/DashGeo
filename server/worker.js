@@ -142,15 +142,16 @@ function cleanLevel(level) {
     if (![0, 90, 180, 270].includes(o[5])) bad();
     return [o[0], whole(o[1], 0, 60000), whole(o[2], 0, 1500), whole(o[3], 0, 1), whole(o[4], 0, 1), o[5]];
   });
-  if (!objects.some(o => o[1] >= 1500)) bad('The level is too short.');
   const set = level.set && typeof level.set === 'object' ? level.set : {};
   const white = [255, 255, 255];
   return {
     v: 1, song: level.song, sky: color(level.sky), ground: color(level.ground),
     set: {
-      speed: set.speed === undefined ? 1 : whole(set.speed, 0, 3),
+      speed: set.speed === undefined ? 1 : whole(set.speed, 0, 4),
       mode: ['cube', 'ship', 'ball', 'ufo', 'wave'].includes(set.mode) ? set.mode : 'cube',
-      bg: ['', '2', '5', '7'].includes(set.bg) ? set.bg : '',
+      bg: /^([2-9]|[1-4][0-9]|5[0-9])$/.test(set.bg) ? set.bg : '',
+      gr: /^([2-9]|1[0-9]|2[0-2])$/.test(set.gr) ? set.gr : '',
+      mini: set.mini === true, flip: set.flip === true, dual: set.dual === true, mirror: set.mirror === true,
       line: color(set.line || white), obj: color(set.obj || white)
     },
     objects
