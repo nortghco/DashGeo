@@ -4,6 +4,28 @@ const SPEED=311.58,STEP=1/240,UNIT=STEP*54,GRAV=.958199,JUMP=11.180032,FALL=1.91
 const rad=Math.PI/180,SOLID=new Set([1,2,3,4,6,7,40,62,65,66,68,69,70,71,72,74,75,83,94]),HALF=new Set([62,65,66,68]),PORTAL={10:'down',11:'up',12:'cube',13:'ship',47:'ball',45:'mirror',46:'unmirror'};
 const HAZARD={8:[6,12],9:[9,10.8],39:[6,5.6],103:[4,7.6],61:[9,7.2]};
 // ---- level ----
+let richNow=false;
+function boxFor(o){
+  const H=(GD_MORE.types[o.id]||{}).h;
+  if(!H)return;
+  let[k,w,h,ox,oy]=H;
+  const c=Math.round(Math.cos(o.turn*rad)*1e6)/1e6,s=Math.round(Math.sin(o.turn*rad)*1e6)/1e6;
+  if(o.fx)ox=-ox;if(o.fy)oy=-oy;
+  const x=o.x+ox*c+oy*s,y=o.y-ox*s+oy*c;
+  if(k==='saw'){boxes.push({k,l:x-w,r:x+w,b:y-w,t:y+w,x,y,rad:w,n:o.n});return}
+  if(Math.abs(s)>.9)[w,h]=[h,w];
+  const box={k,l:x-w/2,r:x+w/2,b:y-h/2,t:y+h/2,y,coin:o.coin,n:o.n};
+  if(k==='slope'){
+    // where the square corner of the triangle ends up after flipping and turning
+    let cx=o.fx?-1:1,cy=o.fy?1:-1;
+    [cx,cy]=[cx*c+cy*s,-cx*s+cy*c];
+    box.under=cy<0;
+    const up=box.under===(cx>0);
+    box.m=(up?1:-1)*h/w;box.y0=up?box.b:box.t;
+  }
+  boxes.push(box);
+}
+
 let level=-1,lv,objs=[],deco=[],front=[],portals=[],END=0,cells=[],boxes=[];
 const CELL=100,DECO=new Set([5,15,16,17,18,19,20,21,41,48,49,50,51,53,54,58,73,110]),isDeco=id=>DECO.has(id),SHINE=new Set([18,19,20,21,41,48,49,110]);
 function load(n){
@@ -12,26 +34,12 @@ function load(n){
   objs=lv.objects.map(([id,x,y,fx=0,fy=0,turn=0,coin=0,ch=0],n)=>({id,x,y,fx,fy,turn,coin,ch,n}));
   END=lv.endless?Infinity:objs.reduce((m,o)=>Math.max(m,o.x),0)+340;
   boxes=[];cells=[];
-  if(lv.g)for(const o of objs){
-    const H=(GD_MORE.types[o.id]||{}).h;
-    if(!H)continue;
-    let[k,w,h,ox,oy]=H;
-    const c=Math.round(Math.cos(o.turn*rad)*1e6)/1e6,s=Math.round(Math.sin(o.turn*rad)*1e6)/1e6;
-    if(o.fx)ox=-ox;if(o.fy)oy=-oy;
-    const x=o.x+ox*c+oy*s,y=o.y-ox*s+oy*c;
-    if(k==='saw'){boxes.push({k,l:x-w,r:x+w,b:y-w,t:y+w,x,y,rad:w,n:o.n});continue}
-    if(Math.abs(s)>.9)[w,h]=[h,w];
-    const box={k,l:x-w/2,r:x+w/2,b:y-h/2,t:y+h/2,y,coin:o.coin,n:o.n};
-    if(k==='slope'){
-      // where the square corner of the triangle ends up after flipping and turning
-      let cx=o.fx?-1:1,cy=o.fy?1:-1;
-      [cx,cy]=[cx*c+cy*s,-cx*s+cy*c];
-      box.under=cy<0;
-      const up=box.under===(cx>0);
-      box.m=(up?1:-1)*h/w;box.y0=up?box.b:box.t;
-    }
-    boxes.push(box);
-  }else for(const o of objs){
+  // objects from the richer set (the later levels) can be used in any level
+  const rich=new Set(lv.g?objs:objs.filter(o=>!GD_DATA.frames[o.id===9?'9_0':String(o.id)]&&GD_MORE.types[o.id]));
+  richNow=!lv.g&&rich.size>0;
+  if(lv.g)for(const o of objs)boxFor(o);
+  else for(const o of objs){
+    if(rich.has(o)){boxFor(o);continue}
     let k='',w=30,h=30;
     if(SOLID.has(o.id)){k='solid';if(o.id===40)h=15;if(HALF.has(o.id))h=16}
     else if(HAZARD[o.id]){k='hazard';[w,h]=HAZARD[o.id]}
@@ -46,7 +54,7 @@ function load(n){
   for(const b of boxes)for(let c=Math.max(0,Math.floor((b.l-25)/CELL));c<=Math.floor((b.r+25)/CELL);c++)(cells[c]=cells[c]||[]).push(b);
   // everything is ready before the level starts, so drawing only looks up what is on screen
   groups=[];tintCache.clear();
-  if(lv.g){deco=[];front=[];portals=[];buildItems();return}
+  if(lv.g){deco=[];front=[];portals=[];buildItems(objs);return}
   for(const o of objs){
     const f=GD_DATA.frames,key=o.id===9?'9_'+o.n%3:String(o.id);
     o.f=f[key];o.g=f['g'+o.id];o.back=PORTAL[o.id]?f[o.id+'b']:null;
@@ -54,6 +62,7 @@ function load(n){
     o.cos=Math.cos(o.turn*rad);o.sin=Math.sin(o.turn*rad);
   }
   const order=[...objs].sort((a,b)=>a.x-b.x||a.n-b.n);
+  if(richNow)buildItems(objs.filter(o=>rich.has(o)));
   deco=order.filter(o=>isDeco(o.id));front=order.filter(o=>!isDeco(o.id));portals=order.filter(o=>o.back);
 }
 function firstAt(list,x){let a=0,b=list.length;while(a<b){const m=a+b>>1;if(list[m].x<x)a=m+1;else b=m}return a}
@@ -274,9 +283,9 @@ function pic(n){const i=new Image();i.src=DIR+n+'.png';return img[n]=i}
 // ---- levels 11 and up: every picture is ready as an item, grouped by layer, sorted by x ----
 let groups=[];
 const tintCache=new Map();
-function buildItems(){
+function buildItems(list){
   const map=new Map();
-  for(const o of objs){
+  for(const o of list){
     const t=GD_MORE.types[o.id];
     if(!t)continue;
     for(const[fi,cx0,cy0,sx,sy,rot,fx,fy,type]of t.s){
@@ -561,7 +570,7 @@ function draw(){
   }
   cx.globalAlpha=1;
   for(const o of portals)if(o.x>from&&o.x<to)place(o,o.back,o.x-camX,Y(o.y));
-  if(lv.g)drawItems(from-60,to+60,camX,Y,false,glow,pulse);
+  if(groups.length)drawItems(from-60,to+60,camX,Y,false,glow,pulse);
   const flag=GD_DATA.frames.flag;
   for(const f of flags)if(f.x>from&&f.x<to)blit(flag,f.x-camX,Y(f.y));
   for(const q of parts){
@@ -580,7 +589,7 @@ function draw(){
   cx.globalAlpha=1;
   const between=running&&!p.dead?left/STEP-1:0;
   if(!p.dead&&!p.won){drawPlayer(p,Y,between);if(p.two)drawPlayer(p.two,Y,between)}
-  if(lv.g)drawItems(from-60,to+60,camX,Y,true,glow,pulse);
+  if(groups.length)drawItems(from-60,to+60,camX,Y,true,glow,pulse);
   const a0=firstAt(front,from);
   if(glow){
     // all glow in one go: switching blend modes for every block is slow
@@ -934,7 +943,7 @@ async function start(n,h,done){
   hooks=h;onExit=done;
   if(!box)build();
   load(n);
-  for(const n of(lv.g?['atlas2']:[]).concat(lv.bg?['bg'+lv.bg]:[]).concat(lv.gr?['ground'+lv.gr]:[]))if(!img[n])pic(n);
+  for(const n of(lv.g||richNow?['atlas2']:[]).concat(lv.bg?['bg'+lv.bg]:[]).concat(lv.gr?['ground'+lv.gr]:[]))if(!img[n])pic(n);
   if(lv.songUrl===undefined)music.src='main/song/'+lv.song+'.mp3';else if(lv.songUrl)music.src=lv.songUrl;else{music.removeAttribute('src');music.load()}
   const custom=n===CUSTOM,title=hud.querySelector('.gName');
   title.style.display=custom?'none':'';

@@ -11,9 +11,21 @@ for(const[id,name,up]of EXTRA){
   // decorations stand on the bottom of their square
   if(f)PARTS.push([id,name,up||(id>=69&&id<=94&&id!==73?15:Math.max(1,Math.round(f[3]/8-f[5])))]);
 }
+// the richer set of objects from the later levels: they sit in the middle of their square
+const RICH_KINDS={solid:'Block',slope:'Slope',hazard:'Spike',saw:'Saw',pad:'Pad',pinkpad:'Pad',bluepad:'Pad',ring:'Orb',pinkring:'Orb',bluering:'Orb',coin:'Coin',brick:'Brick'};
+const PORTAL_KINDS=['cube','ship','ball','ufo','wave','up','down','mirror','unmirror','mini','big','dual','undual','speed0','speed1','speed2','speed3'];
+const RICH={};
+if(typeof GD_MORE!=='undefined')for(const[key,t]of Object.entries(GD_MORE.types)){
+  const id=Number(key);
+  if(!Number.isInteger(id)||PARTS.some(q=>q[0]===id)||GD_DATA.frames[String(id)]||!t.s||!t.s.some(q=>q[8]!==3&&GD_MORE.frames[q[0]]))continue;
+  const kind=t.h?t.h[0]:'deco';
+  RICH[id]=kind;
+  PARTS.push([id,(RICH_KINDS[kind]||(PORTAL_KINDS.includes(kind)?'Portal':'Decoration'))+' '+id,15]);
+}
 const IDS=new Set(PARTS.map(p=>p[0]));
 const has=ids=>ids.filter(id=>IDS.has(id));
-const GROUPS=[['Blocks',has([1,2,3,4,5,6,7,69,70,71,72,74,75,83,94])],['Slabs',has([40,62,65,66,68])],['Spikes',has([8,39,103])],['Pads and orbs',has([36,35,141,140,84,67])],['Portals',has([13,12,47,11,10,45,46])],['Pits',has([9,61])],['Decorations',has([41,110,15,16,17,18,19,20,21,48,49,50,51,53,54,73])],['Colors',null]];
+const richOf=(...kinds)=>Object.keys(RICH).map(Number).filter(id=>kinds.includes(RICH[id]));
+const GROUPS=[['Blocks',has([1,2,3,4,5,6,7,69,70,71,72,74,75,83,94]).concat(richOf('solid'))],['Slabs',has([40,62,65,66,68])],['Slopes',richOf('slope')],['Spikes',has([8,39,103]).concat(richOf('hazard'))],['Saws',richOf('saw')],['Pads and orbs',has([36,35,141,140,84,67]).concat(richOf('pad','pinkpad','bluepad','ring','pinkring','bluering'))],['Portals',has([13,12,47,11,10,45,46]).concat(richOf(...PORTAL_KINDS))],['Pits',has([9,61])],['Special',richOf('coin','brick')],['Decorations',has([41,110,15,16,17,18,19,20,21,48,49,50,51,53,54,73]).concat(richOf('deco'))],['Colors',null]].filter(([,ids])=>ids===null||ids.length);
 const plain=(s,n)=>String(s==null?'':s).replace(/[^ -~]/g,'').slice(0,n);
 const whole=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
 const isColor=c=>Array.isArray(c)&&c.length===3&&c.every(v=>whole(v,0,255));
@@ -634,6 +646,7 @@ function showEditor(){
   const ready=()=>{if(edUI===u){showPanel();draw()}};
   loadScene();
   if(!(atlas.complete&&atlas.naturalWidth)){atlas.onload=ready;if(!atlas.src)atlas.src='main/game/atlas.png'}
+  if(!(atlas2.complete&&atlas2.naturalWidth)){atlas2.onload=ready;if(!atlas2.src)atlas2.src='main/game/atlas2.png'}
   new ResizeObserver(draw).observe(cv);
   changed();cv.focus({preventScroll:true,focusVisible:false});
 }
@@ -648,6 +661,7 @@ function mark(){
 }
 function partIcon(id,size){
   const c=at(el('canvas',{width:120,height:120,class:'oPic'}),0,0,size,size),f=GD_DATA.frames[id===9?'9_0':String(id)];
+  if(RICH[id]){const[w,h]=richSize(id),k=Math.min(100/w,100/h,3.2);drawRich(c.getContext('2d'),id,60,60,0,0,0,k);return c}
   if(f&&atlas.naturalWidth){const k=Math.min(112/(f[2]/4),112/(f[3]/4),4);sprite(c.getContext('2d'),id,0,60-f[4]*k,60+f[5]*k,0,0,0,k)}
   return c;
 }
@@ -665,8 +679,8 @@ function showPanel(){
   else{
     u.tabs.replaceChildren(...GROUPS.map(([name,ids],i)=>{
       const icon=ids?partIcon(ids[0],34):word('Col',45,28,20);
-      if(ids){icon.style.left='28px';icon.style.top='9px'}
-      const b=at(el('button',{class:'oHot oTab',type:'button',on:{click:()=>{if(!ids)return settings();tab=i;pageNo=0;part=ids[0];showPanel()}}},icon),110*i,0,90,53);
+      if(ids){icon.style.left=Math.round((Math.floor(880/GROUPS.length)-8-34)/2)+'px';icon.style.top='9px'}
+      const b=at(el('button',{class:'oHot oTab',type:'button',on:{click:()=>{if(!ids)return settings();tab=i;pageNo=0;part=ids[0];showPanel()}}},icon),Math.floor(880/GROUPS.length)*i,0,Math.floor(880/GROUPS.length)-8,53);
       b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',i===tab);return b;
     }));
     const ids=GROUPS[tab][1],pages=Math.ceil(ids.length/12);
@@ -708,7 +722,7 @@ function place(x,y){
 }
 function touched(o,x,y){
   const f=GD_DATA.frames[o[0]===9?'9_0':String(o[0])];
-  let w=Math.max(20,f[2]/4),h=Math.max(20,f[3]/4);
+  let[w,h]=RICH[o[0]]?richSize(o[0]):[Math.max(20,f[2]/4),Math.max(20,f[3]/4)];
   if(o[5]%180)[w,h]=[h,w];
   return Math.abs(x-o[1])<=w/2&&Math.abs(y-o[2])<=h/2;
 }
@@ -785,7 +799,32 @@ function editorKey(e){
   if(k==='1'||k==='2'||k==='3')return go(()=>setMode(['build','edit','delete'][k-1]));
   if((k==='delete'||k==='backspace')&&picked.size)go(()=>removeObjects(picked));
 }
+const atlas2=new Image(),blackPics=new Map();
+function blackOf(f){
+  let b=blackPics.get(f);
+  if(!b){b=el('canvas',{width:f[2],height:f[3]});const g=b.getContext('2d');g.drawImage(atlas2,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);g.globalCompositeOperation='source-in';g.fillStyle='#000';g.fillRect(0,0,f[2],f[3]);blackPics.set(f,b)}
+  return b;
+}
+function drawRich(c,id,x,y,fx,fy,angle,k){
+  const t=GD_MORE.types[id];
+  if(!t||!atlas2.naturalWidth)return;
+  const r=Math.PI/180,co=Math.round(Math.cos(angle*r)*1e6)/1e6,si=Math.round(Math.sin(angle*r)*1e6)/1e6,ox=fx?-1:1,oy=fy?-1:1;
+  const A=co*ox,B=si*ox,C=-si*oy,D=co*oy;
+  for(const[fi,cx0,cy0,sx,sy,rot,pfx,pfy,type]of t.s){
+    const f=GD_MORE.frames[fi];
+    if(type===3||!f)continue; // 3 is glow
+    const c2=Math.cos(rot*r),s2=Math.sin(rot*r),ax=(pfx?-1:1)*sx,ay=(pfy?-1:1)*sy;
+    const a=c2*ax,b=s2*ax,cc=-s2*ay,dd=c2*ay,lx=cx0,ly=-cy0;
+    c.save();
+    c.transform((A*a+C*b)*k,(B*a+D*b)*k,(A*cc+C*dd)*k,(B*cc+D*dd)*k,x+(A*lx+C*ly)*k,y+(B*lx+D*ly)*k);
+    if(type===2)c.drawImage(blackOf(f),0,0,f[2],f[3],f[6]-f[4]/2,-f[7]-f[5]/2,f[4],f[5]);
+    else c.drawImage(atlas2,f[0],f[1],f[2],f[3],f[6]-f[4]/2,-f[7]-f[5]/2,f[4],f[5]);
+    c.restore();
+  }
+}
+const richSize=id=>{const h=GD_MORE.types[id].h;return h?[Math.max(20,h[0]==='saw'?h[1]*2:h[1]),Math.max(20,h[0]==='saw'?h[1]*2:h[2])]:[30,30]};
 function sprite(c,id,n,x,y,fx,fy,angle,k){
+  if(RICH[id])return drawRich(c,id,x,y,fx,fy,angle,k);
   const f=GD_DATA.frames[id===9?'9_'+n%3:String(id)];
   if(!f||!atlas.naturalWidth)return;
   c.save();c.translate(x,y);c.rotate(angle*Math.PI/180);c.scale(fx?-k:k,fy?-k:k);
