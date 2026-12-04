@@ -24,16 +24,20 @@ function checkLevel(l){
 }
 
 // ---- talking to the server ----
+// where online levels work; anywhere else the server refuses to answer
+const HOME_SITE='https://nortghco.github.io/DashGeo/';
+const wrongPlace=()=>Error(location.protocol==='file:'?'Online levels do not work from a file. Play at '+HOME_SITE:'Online levels only work at '+HOME_SITE);
 async function api(path,options={}){
   if(!SERVER)throw Error('Online levels are not connected yet.');
+  if(location.protocol==='file:')throw Object.assign(wrongPlace(),{known:true});
   let response;
-  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),15000);
+  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),30000);
   try{
     response=await fetch(SERVER+path,{credentials:'omit',referrerPolicy:'no-referrer',signal:stop.signal,...options});
     const data=await response.json();
-    if(!response.ok)throw Object.assign(Error(plain(data.error,120)||'The server did not answer.'),{known:true});
+    if(!response.ok)throw Object.assign(data.notAllowed?wrongPlace():Error(plain(data.error,120)||'The server did not answer.'),{known:true});
     return data;
-  }catch(e){throw e.known?e:Error('Could not reach the server.')}finally{clearTimeout(timer)}
+  }catch(e){throw e.known?e:Error(navigator.onLine===false?'You are offline. Check your internet.':e.name==='AbortError'?'The server took too long. Try again.':'Could not reach the server. An ad blocker or your network may be blocking it.')}finally{clearTimeout(timer)}
 }
 const send=(path,data)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data||{})});
 

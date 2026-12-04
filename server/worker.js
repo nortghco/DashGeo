@@ -18,7 +18,8 @@ export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin');
     const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
-    if (origin && !allowed.includes(origin)) return reply({ error: 'This website is not allowed.' }, 403);
+    // other sites are refused, but may read why, so the game can explain it (no data is shared)
+    if (origin && !allowed.includes(origin)) return reply({ error: 'This website is not allowed.', notAllowed: true }, 403, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, X-Level-Key, Authorization', 'Access-Control-Allow-Methods': 'GET, POST, DELETE' });
     const cors = origin ? {
       'Access-Control-Allow-Origin': origin,
       'Access-Control-Allow-Methods': 'GET, POST, DELETE',
