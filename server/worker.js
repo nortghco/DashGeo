@@ -60,7 +60,7 @@ async function route(request, env) {
     if (!action && method === 'DELETE') return removeLevel(id, request, env);
     if (action && method === 'POST') return vote(id, action, request, env);
   }
-  const staffReply = await routeStaff(url, method, request, env);
+  const staffReply = await routeStaff(url, method, request, env) || await routeHardList(url, method, request, env);
   if (staffReply) return staffReply;
   throw new Problem(404, 'Not found.');
 }
@@ -176,6 +176,7 @@ async function removeLevel(id, request, env) {
   await env.DB.prepare('DELETE FROM votes WHERE level_id = ?1').bind(id).run();
   await env.DB.prepare('DELETE FROM picks WHERE level_id = ?1').bind(id).run();
   await env.DB.prepare('DELETE FROM sends WHERE level_id = ?1').bind(id).run();
+  await env.DB.prepare('DELETE FROM hardlist WHERE level_id = ?1').bind(id).run();
   if (owner) await logAction(env, owner, 'delete', id);
   return { ok: true };
 }
@@ -375,5 +376,71 @@ async function setPick(request, env) {
     await env.DB.prepare('INSERT OR REPLACE INTO picks (kind, level_id, at, who) VALUES (?1, ?2, ?3, ?4)').bind(body.kind, id, now(), person.name).run();
   }
   await logAction(env, person, id ? 'set ' + body.kind : 'clear ' + body.kind, id);
+  return { ok: true };
+}
+
+// ---- the Hard List: a ranked list of the hardest levels, kept by the staff ----
+const LIST_MAX = 300;
+
+async function routeHardList(url, method, request, env) {
+  if (url.pathname === '/hardlist' && method === 'GET') return readHardList(env);
+  if (url.pathname === '/hardlist' && method === 'POST') return placeOnList(request, env);
+  const match = url.pathname.match(/^\/hardlist\/(\d{1,9})$/);
+  if (match && method === 'DELETE') return removeFromList(Number(match[1]), request, env);
+  return null;
+}
+
+async function readHardList(env) {
+  const { results } = await env.DB.prepare(
+    `SELECT h.position, h.video, l.id, l.name, l.author, l.difficulty, l.stars, l.plays, l.likes
+     FROM hardlist h JOIN levels l ON l.id = h.level_id AND l.hidden = 0
+     ORDER BY h.position, h.level_id`).all();
+  return { levels: results };
+}
+
+// only a YouTube video id is kept, never a whole link
+function videoId(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const match = typeof value === 'string' && value.trim().match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[&?#].*)?$/);
+  if (!match) throw new Problem(400, 'Use a YouTube link, or leave it empty.');
+  return match[1];
+}
+
+async function listOrder(env) {
+  const { results } = await env.DB.prepare('SELECT level_id FROM hardlist ORDER BY position, level_id').all();
+  return results.map(r => r.level_id);
+}
+
+async function saveOrder(env, order) {
+  for (let i = 0; i < order.length; i++) {
+    await env.DB.prepare('UPDATE hardlist SET position = ?2 WHERE level_id = ?1').bind(order[i], i + 1).run();
+  }
+}
+
+async function placeOnList(request, env) {
+  const person = await staff(request, env);
+  const body = await readJSON(request);
+  const id = number(body.id, 1, 999999999);
+  const level = await env.DB.prepare('SELECT id FROM levels WHERE id = ?1 AND hidden = 0').bind(id).first();
+  if (!level) throw new Problem(404, 'This level does not exist.');
+  const order = (await listOrder(env)).filter(x => x !== id);
+  if (order.length >= LIST_MAX) throw new Problem(400, `The list can have at most ${LIST_MAX} levels.`);
+  const position = Math.min(number(body.position, 1, LIST_MAX), order.length + 1);
+  const existing = await env.DB.prepare('SELECT video FROM hardlist WHERE level_id = ?1').bind(id).first();
+  const video = body.video === undefined ? (existing ? existing.video : null) : videoId(body.video);
+  order.splice(position - 1, 0, id);
+  await env.DB.prepare('INSERT OR REPLACE INTO hardlist (level_id, position, video, added, who) VALUES (?1, ?2, ?3, ?4, ?5)')
+    .bind(id, position, video, now(), person.name).run();
+  await saveOrder(env, order);
+  await logAction(env, person, existing ? 'move on hard list' : 'add to hard list', id, '#' + position);
+  return { ok: true, position };
+}
+
+async function removeFromList(id, request, env) {
+  const person = await staff(request, env);
+  const row = await env.DB.prepare('DELETE FROM hardlist WHERE level_id = ?1 RETURNING level_id').bind(id).first();
+  if (!row) throw new Problem(404, 'This level is not on the list.');
+  await saveOrder(env, await listOrder(env));
+  await logAction(env, person, 'remove from hard list', id);
   return { ok: true };
 }

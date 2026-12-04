@@ -165,7 +165,7 @@ function item(name,facts,run,sub){
 function home(){
   const tiles=[['Create','create',mine],['Saved','saved',saved],['Scores','highscore'],['Quests','challenge'],['Versus','versus'],
     ['The Map','map'],['Daily','daily',()=>pickOf('Daily level',1,'daily')],['Weekly','weekly',()=>pickOf('Weekly level',7,'weekly')],['Event','event',()=>pickOf('Event level',30,'event')],['Gauntlets','gauntlets'],
-    ['Featured','featured',()=>browse('Featured','featured','',home)],['Lists','lists'],['Paths','paths'],['Map Packs','mapPacks'],['Search','search',()=>search()]];
+    ['Featured','featured',()=>browse('Featured','featured','',home)],['Lists','lists',()=>{const w=window.open('list/hardlist.html','_blank','noopener');if(!w)location.href='list/hardlist.html'}],['Paths','paths'],['Map Packs','mapPacks'],['Search','search',()=>search()]];
   stage('home','Online',close,['tl','bl'],'pink',
     ...tiles.map(([t,p,f],i)=>picHot(t,p,178+231*(i%5),86+231*(i/5|0),197,197,f)),
     picHot('Moderators','lock-open',1384,18,60,83,staffHome),word('Staff',1414,112,16),pic('door3',1372,722,82,110,'gray'));

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Only this site's own files may run; data may only come from the DashGeo server. If the server address changes, change it here and in main/config.js -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src https://dashgeo.nortgh-agency.workers.dev; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b2a6b">
+<title>Hard List · DashGeo</title>
+<link rel="icon" href="../main/assets/character.png">
+<style>
+@font-face{font-family:Pusab;src:url(../main/assets/fonts/pusab.otf) format("opentype");font-display:swap}
+*{box-sizing:border-box}
+html{background:#06173f}
+body{margin:0;min-height:100vh;font-family:Pusab,"Arial Black",Arial,sans-serif;color:#fff;background:linear-gradient(#0a58d6,#06215a 420px,#06173f);font-synthesis:none}
+a{color:inherit}
+.out{text-shadow:0 3px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000,2px 2px 0 #000,-2px 2px 0 #000}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:14px;background:linear-gradient(#9df048,#4fae17);border:3px solid #fff;outline:3px solid #000;text-decoration:none;font-size:28px}
+h1{margin:0;font-size:clamp(30px,6vw,54px);color:#ffd23a;letter-spacing:1px;flex:1;min-width:260px}
+.sub{margin:6px 0 18px;color:#bfe0ff;font-size:15px}
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
+.tab,.btn{font:inherit;font-size:17px;color:#ffe14a;background:linear-gradient(#8be83a,#4fae17);border:3px solid #fff;outline:3px solid #000;border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer}
+.tab[aria-pressed=false]{background:linear-gradient(#6a7a99,#3c4866);color:#fff}
+.btn.cyan{background:linear-gradient(#5ff3f3,#0fa7b8);color:#fff}
+.btn.gray{background:linear-gradient(#b5b5b5,#6e6e6e);color:#fff}
+.btn.small{font-size:14px;padding:6px 10px;min-height:36px}
+.btn:hover,.tab:hover{filter:brightness(1.12)}
+.btn:disabled{filter:grayscale(1) brightness(.6);cursor:default}
+:focus-visible{outline:4px solid #ffd83a!important;outline-offset:2px}
+.find{width:100%;font:inherit;font-size:18px;color:#fff;background:#001a4d;border:3px solid #fff;border-radius:12px;padding:10px 14px;margin-bottom:16px}
+.find::placeholder{color:#7cb2ff}
+ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.card{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:16px;padding:14px 18px;border-radius:18px;background:#a1582c;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 8px #000,0 6px 0 #0006}
+.card:nth-child(even){background:#c2723e}
+.rank{min-width:78px;text-align:center;font-size:34px;color:#ffd23a}
+.top1 .rank{color:#ffe14a;font-size:44px}.top2 .rank{color:#e2e8f0;font-size:40px}.top3 .rank{color:#f0a060;font-size:38px}
+.face{width:64px;height:64px;object-fit:contain}
+.info{min-width:0}
+.name{font-size:24px;overflow-wrap:anywhere}
+.by{color:#ffd23a;font-size:15px;margin-top:4px}
+.meta{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:8px;font-size:14px;color:#fff;align-items:center}
+.meta img{width:20px;height:20px;vertical-align:-4px;margin-right:4px}
+.side{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.empty,.note{text-align:center;padding:30px 10px;color:#bfe0ff}
+.staff{margin-top:34px;padding:18px;border-radius:18px;background:#00205099;border:3px solid #ffffff33}
+.staff h2{margin:0 0 12px;color:#ffd23a;font-size:24px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#bfe0ff;flex:1;min-width:140px}
+.row input{font:16px Arial,sans-serif;color:#fff;background:#001a4d;border:2px solid #fff;border-radius:10px;padding:10px;min-height:44px;width:100%}
+#key{font-family:Consolas,monospace}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#000d;padding:10px 18px;border-radius:99px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:640px){.card{grid-template-columns:auto 1fr;gap:10px}.face{width:48px;height:48px}.side{grid-column:1/-1}.tools{justify-content:flex-start}.rank{min-width:0;font-size:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <a class="back out" href="../index.html" aria-label="Back to DashGeo">&#9664;</a>
+  <h1 class="out">Hard List</h1>
+ </header>
+ <p class="sub">The hardest DashGeo levels, ranked by the DashGeo staff.</p>
+ <div class="tabs" role="group" aria-label="Show">
+  <button class="tab out" type="button" data-tab="top10">Top 10</button>
+  <button class="tab out" type="button" data-tab="top50">Top 50</button>
+  <button class="tab out" type="button" data-tab="extended">Extended 51-100</button>
+  <button class="tab out" type="button" data-tab="legacy">Legacy 101+</button>
+  <button class="tab out" type="button" data-tab="all">All</button>
+ </div>
+ <label class="hide" for="find">Search the list</label>
+ <input class="find" id="find" type="search" placeholder="Search by level, creator or ID" maxlength="30" autocomplete="off">
+ <ol id="list" aria-live="polite"><li class="note">Loading...</li></ol>
+
+ <section class="staff" aria-labelledby="staffTitle">
+  <h2 id="staffTitle" class="out">Staff</h2>
+  <div id="signedOut">
+   <p class="sub">Moderators and the owner can sign in to edit the list. The key stays in this tab only.</p>
+   <div class="row">
+    <label>Your key<input id="key" type="password" maxlength="200" autocomplete="off" spellcheck="false"></label>
+    <button class="btn out" type="button" id="signIn">Sign in</button>
+   </div>
+  </div>
+  <div id="signedIn" hidden>
+   <p class="sub" id="who"></p>
+   <div class="row">
+    <label>Level ID<input id="addId" inputmode="numeric" maxlength="9" autocomplete="off"></label>
+    <label>Position<input id="addPos" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="1"></label>
+    <label style="flex:2">YouTube video (optional)<input id="addVideo" type="url" maxlength="120" autocomplete="off" placeholder="https://www.youtube.com/watch?v=..."></label>
+    <button class="btn out" type="button" id="addBtn">Add or move</button>
+   </div>
+   <p class="sub">Placing a level that is already on the list moves it. The levels below it move down one place.</p>
+   <button class="btn gray small out" type="button" id="signOut">Sign out</button>
+  </div>
+ </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="../main/config.js"></script>
+<script src="hardlist.js"></script>
+</body>
+</html>
