@@ -453,7 +453,7 @@ function endWall(ex){
   cx.globalCompositeOperation='source-over';
   if(tt>0&&!shown&&img.complete&&img.complete.naturalWidth){
     const k=tt<.25?1.6-2.4*tt:1,w=Math.min(W*.62,330)*k,h=w*img.complete.naturalHeight/img.complete.naturalWidth;
-    cx.drawImage(img.complete,W/2-w/2,H*.42-h/2,w,h);
+    cx.drawImage(img.complete,W/2-w/2,H/2-h/2,w,h);
   }
 }
 function drawTrail(camX,Y){

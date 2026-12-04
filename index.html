@@ -73,14 +73,14 @@ image{image-rendering:pixelated}
 .gPause button,.gPause img{width:100%}
 .gNote{position:absolute;left:0;right:0;top:26%;font-size:min(7vw,11vh);text-shadow:0 0 6px #000,0 3px 0 #000}
 .gNote img{display:block;width:44%;margin:0 auto}
-.gPanel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;pointer-events:auto}
-.gWin{position:relative;margin-top:7vh;width:min(54vw,86vh);padding:3% 5% 0;background:#0b1636f2;display:flex;flex-direction:column;align-items:center;text-align:center;animation:gDrop .7s cubic-bezier(.25,1.35,.45,1) both}
+.gPanel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto}
+.gWin{position:relative;margin:0;width:min(54vw,86vh);padding:3% 5% 0;background:#0b1636f2;display:flex;flex-direction:column;align-items:center;text-align:center;animation:gDrop .7s cubic-bezier(.25,1.35,.45,1) both}
 .gFrame{position:absolute;pointer-events:none}
 .gTop{left:-3.5%;width:107%;top:calc(-1 * min(4.6vw,7.4vh));height:min(6.6vw,10.6vh)}
 .gBottom{left:-2.8%;width:105.6%;bottom:calc(-1 * min(3.6vw,5.8vh));height:min(6.2vw,10vh)}
 .gLeft,.gRight{top:2%;height:97%;width:min(3.4vw,5.4vh)}
 .gLeft{left:calc(-1 * min(1.7vw,2.7vh))}.gRight{right:calc(-1 * min(1.7vw,2.7vh));transform:scaleX(-1)}
-@keyframes gDrop{from{transform:translateY(-140%)}}
+@keyframes gDrop{from{transform:translateY(-100vh)}}
 .gHide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 .gStats{width:78%;filter:sepia(1) saturate(9) hue-rotate(-8deg) brightness(.95) drop-shadow(0 2px 0 #000);margin-top:2%}
 .gMsg{width:78%;filter:drop-shadow(0 2px 0 #000);margin:1% 0}
@@ -719,7 +719,7 @@ image{image-rendering:pixelated}
 </main>
 <script src="main/game/levels.js"></script>
 <script src="main/game/levels2.js"></script>
-<script src="main/game/engine.js?v=20261204h"></script>
+<script src="main/game/engine.js?v=20261204i"></script>
 <audio id="song" src="main/song/GD%20Menu%20Theme.mp3" preload="auto"></audio>
 <script>
 let statusTimer;
@@ -1208,7 +1208,7 @@ playSong();
 </script>
 <script src="main/assets/icons/kit-data.js"></script>
 <script src="main/kit.js"></script>
-<script src="main/config.js?v=20261204h"></script>
-<script src="main/online.js?v=20261204h"></script>
+<script src="main/config.js?v=20261204i"></script>
+<script src="main/online.js?v=20261204i"></script>
 </body>
 </html>
