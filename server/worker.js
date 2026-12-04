@@ -1,7 +1,7 @@
 // DashGeo online levels: a Cloudflare Worker with a D1 database.
 // No secrets live in this file. They are set in Cloudflare (see README.md in this folder):
 //   IP_SALT      random text, used to scramble visitors' addresses
-//   ADMIN_TOKEN  random text, lets the owner delete any level
+//   ADMIN_TOKEN  random text: the owner's key (delete any level, add and remove moderators)
 
 const OBJECT_IDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 35, 36, 39, 40, 45, 46, 47, 67, 84, 140, 141,
   15, 16, 17, 18, 19, 20, 21, 41, 48, 49, 50, 51, 53, 54, 61, 62, 65, 66, 68, 69, 70, 71, 72, 73, 74, 75, 83, 94, 103, 110]);
@@ -60,6 +60,8 @@ async function route(request, env) {
     if (!action && method === 'DELETE') return removeLevel(id, request, env);
     if (action && method === 'POST') return vote(id, action, request, env);
   }
+  const staffReply = await routeStaff(url, method, request, env);
+  if (staffReply) return staffReply;
   throw new Problem(404, 'Not found.');
 }
 
@@ -71,7 +73,8 @@ const SORTS = {
   likes: ['', 'likes DESC, id DESC'],
   trending: ['AND created > ?5', 'plays + likes * 3 DESC, id DESC'],
   magic: ['AND objects >= 500', 'id DESC'],
-  awarded: ['AND likes >= 3', 'id DESC']
+  awarded: ['AND stars > 0', 'rated DESC, id DESC'],
+  featured: ['AND featured = 1', 'rated DESC, id DESC']
 };
 
 async function listLevels(url, env) {
@@ -82,7 +85,7 @@ async function listLevels(url, env) {
   const search = (url.searchParams.get('q') || '').trim().slice(0, 30);
   const like = '%' + search.replace(/[\\%_]/g, c => '\\' + c) + '%';
   const { results } = await env.DB.prepare(
-    `SELECT id, name, author, song, objects, plays, likes, created FROM levels
+    `SELECT id, name, author, song, objects, plays, likes, created, difficulty, stars, featured FROM levels
      WHERE hidden = 0 AND ${byAuthor ? "author LIKE ?1 ESCAPE '\\' AND ?2 = ?2" : "(name LIKE ?1 ESCAPE '\\' OR author LIKE ?1 ESCAPE '\\' OR CAST(id AS TEXT) = ?2)"} ${only}
      ORDER BY ${sort} LIMIT ?3 OFFSET ?4`
   ).bind(like, search, PAGE_SIZE + 1, page * PAGE_SIZE, ...(only.includes('?5') ? [now() - 604800] : [])).all();
@@ -90,7 +93,7 @@ async function listLevels(url, env) {
 }
 
 async function readLevel(id, env) {
-  const row = await env.DB.prepare('SELECT id, name, author, plays, likes, created, data FROM levels WHERE id = ?1 AND hidden = 0').bind(id).first();
+  const row = await env.DB.prepare('SELECT id, name, author, plays, likes, created, difficulty, stars, featured, data FROM levels WHERE id = ?1 AND hidden = 0').bind(id).first();
   if (!row) throw new Problem(404, 'This level does not exist.');
   const { data, ...info } = row;
   return { ...info, level: JSON.parse(data) };
@@ -161,14 +164,17 @@ function cleanLevel(level) {
 // ---- deleting ----
 async function removeLevel(id, request, env) {
   await limit(request, env, 'delete', 30, 3600);
-  const admin = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
-  const isOwner = env.ADMIN_TOKEN && env.ADMIN_TOKEN.length >= 16 && admin && await sha256(admin) === await sha256(env.ADMIN_TOKEN);
+  // with an Authorization header this is the owner, checked like every staff key
+  const owner = request.headers.get('Authorization') ? await staff(request, env, true) : null;
+  const isOwner = Boolean(owner);
   const key = request.headers.get('X-Level-Key') || '';
   const done = isOwner
     ? await env.DB.prepare('DELETE FROM levels WHERE id = ?1 RETURNING id').bind(id).first()
     : await env.DB.prepare('DELETE FROM levels WHERE id = ?1 AND key_hash = ?2 RETURNING id').bind(id, await sha256(key)).first();
   if (!done) throw new Problem(403, 'You cannot delete this level.');
   await env.DB.prepare('DELETE FROM votes WHERE level_id = ?1').bind(id).run();
+  await env.DB.prepare('DELETE FROM picks WHERE level_id = ?1').bind(id).run();
+  if (owner) await logAction(env, owner, 'delete', id);
   return { ok: true };
 }
 
@@ -205,4 +211,146 @@ async function limit(request, env, action, max, seconds) {
   if (count >= max) throw new Problem(429, 'Too many tries. Please wait a while.');
   await env.DB.prepare('INSERT INTO hits (who, action, at) VALUES (?1, ?2, ?3)').bind(who, action, now()).run();
   if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM hits WHERE at < ?1').bind(now() - 172800).run();
+}
+
+// ---- staff: the owner (ADMIN_TOKEN) and moderators (keys the owner makes) ----
+// Keys are never stored: only their SHA-256 fingerprints. Wrong keys are counted per scrambled address.
+const PICKS = ['daily', 'weekly', 'event'];
+const MAX_MODS = 50;
+
+function same(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function staff(request, env, ownerOnly = false) {
+  const who = await scramble(env, address(request) + '|staff');
+  const { count } = await env.DB.prepare("SELECT COUNT(*) AS count FROM hits WHERE who = ?1 AND action = 'staff-fail' AND at > ?2").bind(who, now() - 3600).first();
+  if (count >= 10) throw new Problem(429, 'Too many wrong keys. Please wait an hour.');
+  const match = (request.headers.get('Authorization') || '').match(/^Bearer ([A-Za-z0-9_\-.~+/=]{16,200})$/);
+  let person = null;
+  if (match) {
+    const hash = await sha256(match[1]);
+    if (env.ADMIN_TOKEN && env.ADMIN_TOKEN.length >= 16 && same(hash, await sha256(env.ADMIN_TOKEN))) person = { role: 'owner', name: 'Owner' };
+    else {
+      const row = await env.DB.prepare('SELECT id, name FROM mods WHERE key_hash = ?1 AND active = 1').bind(hash).first();
+      if (row) person = { role: 'mod', name: row.name };
+    }
+  }
+  if (!person) {
+    await env.DB.prepare("INSERT INTO hits (who, action, at) VALUES (?1, 'staff-fail', ?2)").bind(who, now()).run();
+    throw new Problem(401, 'This key is not right.');
+  }
+  if (ownerOnly && person.role !== 'owner') throw new Problem(403, 'Only the owner can do this.');
+  await limit(request, env, 'staff', 600, 3600);
+  return person;
+}
+
+async function logAction(env, person, action, levelId, detail) {
+  await env.DB.prepare('INSERT INTO mod_log (at, who, role, action, level_id, detail) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
+    .bind(now(), person.name, person.role, action, levelId || null, String(detail || '').slice(0, 60)).run();
+}
+
+function number(value, min, max) {
+  if (!Number.isInteger(value) || value < min || value > max) throw new Problem(400, 'A value is not valid.');
+  return value;
+}
+
+async function routeStaff(url, method, request, env) {
+  const path = url.pathname;
+  if (path === '/picks' && method === 'GET') return readPicks(env);
+  if (path === '/picks' && method === 'POST') return setPick(request, env);
+  if (path === '/staff/me' && method === 'GET') return staff(request, env);
+  if (path === '/staff/hidden' && method === 'GET') {
+    await staff(request, env);
+    const { results } = await env.DB.prepare('SELECT id, name, author, reports, plays, likes FROM levels WHERE hidden = 1 ORDER BY reports DESC, id DESC LIMIT 50').all();
+    return { levels: results };
+  }
+  if (path === '/staff/mods' && method === 'GET') {
+    await staff(request, env, true);
+    const { results } = await env.DB.prepare('SELECT id, name, added FROM mods WHERE active = 1 ORDER BY id').all();
+    return { mods: results };
+  }
+  if (path === '/staff/mods' && method === 'POST') return addMod(request, env);
+  const mod = path.match(/^\/staff\/mods\/(\d{1,9})$/);
+  if (mod && method === 'DELETE') {
+    const person = await staff(request, env, true);
+    const row = await env.DB.prepare('UPDATE mods SET active = 0 WHERE id = ?1 AND active = 1 RETURNING name').bind(Number(mod[1])).first();
+    if (!row) throw new Problem(404, 'This moderator does not exist.');
+    await logAction(env, person, 'remove moderator', null, row.name);
+    return { ok: true };
+  }
+  if (path === '/staff/log' && method === 'GET') {
+    await staff(request, env, true);
+    const { results } = await env.DB.prepare('SELECT at, who, role, action, level_id, detail FROM mod_log ORDER BY id DESC LIMIT 100').all();
+    return { log: results };
+  }
+  const level = path.match(/^\/levels\/(\d{1,9})\/(rate|hide)$/);
+  if (level && method === 'POST') return level[2] === 'rate' ? rateLevel(Number(level[1]), request, env) : hideLevel(Number(level[1]), request, env);
+  return null;
+}
+
+async function addMod(request, env) {
+  const person = await staff(request, env, true);
+  const body = await readJSON(request);
+  const name = cleanText(body.name, 'moderator name', 2, 16);
+  const { count } = await env.DB.prepare('SELECT COUNT(*) AS count FROM mods WHERE active = 1').first();
+  if (count >= MAX_MODS) throw new Problem(400, `There can be at most ${MAX_MODS} moderators.`);
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const key = 'dgm_' + btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const row = await env.DB.prepare('INSERT INTO mods (name, key_hash, added, active) VALUES (?1, ?2, ?3, 1) RETURNING id')
+    .bind(name, await sha256(key), now()).first();
+  await logAction(env, person, 'add moderator', null, name);
+  // the key is shown this one time; only its fingerprint is kept
+  return { id: row.id, name, key };
+}
+
+async function rateLevel(id, request, env) {
+  const person = await staff(request, env);
+  const body = await readJSON(request);
+  const difficulty = number(body.difficulty, 0, 7), stars = number(body.stars, 0, 10), featured = body.featured === true ? 1 : 0;
+  const row = await env.DB.prepare('UPDATE levels SET difficulty = ?2, stars = ?3, featured = ?4, rated = ?5 WHERE id = ?1 RETURNING id')
+    .bind(id, difficulty, stars, featured, now()).first();
+  if (!row) throw new Problem(404, 'This level does not exist.');
+  await logAction(env, person, 'rate', id, `difficulty ${difficulty}, ${stars} stars${featured ? ', featured' : ''}`);
+  return { ok: true };
+}
+
+async function hideLevel(id, request, env) {
+  const person = await staff(request, env);
+  const body = await readJSON(request);
+  const hidden = body.hidden === true ? 1 : 0;
+  const row = await env.DB.prepare('UPDATE levels SET hidden = ?2, reports = CASE WHEN ?2 = 0 THEN 0 ELSE reports END WHERE id = ?1 RETURNING id').bind(id, hidden).first();
+  if (!row) throw new Problem(404, 'This level does not exist.');
+  if (!hidden) await env.DB.prepare("DELETE FROM votes WHERE level_id = ?1 AND kind = 'report'").bind(id).run();
+  else await env.DB.prepare('DELETE FROM picks WHERE level_id = ?1').bind(id).run();
+  await logAction(env, person, hidden ? 'hide' : 'show again', id);
+  return { ok: true };
+}
+
+async function readPicks(env) {
+  const { results } = await env.DB.prepare(
+    `SELECT p.kind, l.id, l.name, l.author, l.song, l.objects, l.plays, l.likes, l.difficulty, l.stars, l.featured
+     FROM picks p JOIN levels l ON l.id = p.level_id AND l.hidden = 0`).all();
+  const out = { daily: null, weekly: null, event: null };
+  for (const { kind, ...level } of results) if (PICKS.includes(kind)) out[kind] = level;
+  return out;
+}
+
+async function setPick(request, env) {
+  const person = await staff(request, env);
+  const body = await readJSON(request);
+  if (!PICKS.includes(body.kind)) throw new Problem(400, 'Choose daily, weekly or event.');
+  const id = number(body.id, 0, 999999999);
+  if (!id) {
+    await env.DB.prepare('DELETE FROM picks WHERE kind = ?1').bind(body.kind).run();
+  } else {
+    const level = await env.DB.prepare('SELECT id FROM levels WHERE id = ?1 AND hidden = 0').bind(id).first();
+    if (!level) throw new Problem(404, 'This level does not exist.');
+    await env.DB.prepare('INSERT OR REPLACE INTO picks (kind, level_id, at, who) VALUES (?1, ?2, ?3, ?4)').bind(body.kind, id, now(), person.name).run();
+  }
+  await logAction(env, person, id ? 'set ' + body.kind : 'clear ' + body.kind, id);
+  return { ok: true };
 }

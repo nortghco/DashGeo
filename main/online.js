@@ -164,16 +164,20 @@ function item(name,facts,run,sub){
 // ---- first screen ----
 function home(){
   const tiles=[['Create','create',mine],['Saved','saved',saved],['Scores','highscore'],['Quests','challenge'],['Versus','versus'],
-    ['The Map','map'],['Daily','daily',()=>pickOf('Daily level',1)],['Weekly','weekly',()=>pickOf('Weekly level',7)],['Event','event',()=>pickOf('Event level',30)],['Gauntlets','gauntlets'],
-    ['Featured','featured',()=>browse('Featured','likes','',home)],['Lists','lists'],['Paths','paths'],['Map Packs','mapPacks'],['Search','search',()=>search()]];
+    ['The Map','map'],['Daily','daily',()=>pickOf('Daily level',1,'daily')],['Weekly','weekly',()=>pickOf('Weekly level',7,'weekly')],['Event','event',()=>pickOf('Event level',30,'event')],['Gauntlets','gauntlets'],
+    ['Featured','featured',()=>browse('Featured','featured','',home)],['Lists','lists'],['Paths','paths'],['Map Packs','mapPacks'],['Search','search',()=>search()]];
   stage('home','Online',close,['tl','bl'],'pink',
     ...tiles.map(([t,p,f],i)=>picHot(t,p,178+231*(i%5),86+231*(i/5|0),197,197,f)),
-    pic('lock-open',1384,18,60,83),pic('door3',1372,722,82,110,'gray'));
+    picHot('Moderators','lock-open',1384,18,60,83,staffHome),pic('door3',1372,722,82,110,'gray'));
 }
 // everyone gets the same pick: it only depends on the date and the most liked levels
-async function pickOf(title,days){
+async function pickOf(title,days,kind){
   say('Loading...');
   try{
+    // a level chosen by a moderator comes first
+    const picks=await api('/picks').catch(()=>({})),chosen=picks&&picks[kind];
+    if(view!=='home')return;
+    if(chosen&&whole(chosen.id,1,999999999)){say(title);return levelPage(chosen,home)}
     const d=await api('/levels?sort=likes&page=0&q='),rows=good(d);
     if(view!=='home')return;
     if(!rows.length)return say('No levels have been published yet.');
@@ -227,7 +231,7 @@ function browse(title,sort,q,from,by='',page=0){
   }).catch(e=>{if(me===ask&&view==='browse')message(e.message)});
 }
 const songName=f=>{const s=SONG_LIST.find(x=>x[0]===f);return s?s[1]:isNG(f)?'NG '+f.slice(2):'Unknown song'};
-const onlineItem=(l,from)=>item(plain(l.name,24),[['s-down',String(count(l.plays))],['note',songName(l.song)],['s-like',String(count(l.likes))]],()=>levelPage(l,from),'By '+plain(l.author,16));
+const onlineItem=(l,from)=>{const r=item(plain(l.name,24),[['s-down',String(count(l.plays))],['note',songName(l.song)],['s-like',String(count(l.likes))]],()=>levelPage(l,from),'By '+plain(l.author,16));r.append(...faceOf(l,640,30,56));return r};
 const ARTISTS={stereomadness:'ForeverBound',backontrack:'DJVI',polargeist:'Step',dryout:'DJVI',baseafterbase:'DJVI',cantletgo:'DJVI',jumper:'Waterflame',timemachine:'Waterflame',cycles:'DJVI',xstep:'DJVI',clutterfunk:'Waterflame',theoryofeverything:'DJ-Nate',electromanadventures:'Waterflame',clubstep:'DJ-Nate',electrodynamix:'DJ-Nate',hexagonforce:'Waterflame',blastprocessing:'Waterflame',theoryofeverything2:'DJ-Nate',geometricaldominator:'Waterflame',deadlocked:'F-777',fingerdash:'MDK',dash:'MDK'};
 const artist=f=>isNG(f)?'Newgrounds':ARTISTS[String(f).toLowerCase()]||'Unknown';
 const bestOf=(key,id)=>{const b=readJSON(key,{});return Math.min(100,count(b&&b['online-'+id]))};
@@ -241,7 +245,7 @@ function levelPage(l,from){
   const bar=(title,y,v,color)=>[word(title,740,y,25),at(el('div',{class:'oBar'},at(el('div',{class:'oFill '+color}),0,0,613*v/100,36)),434,y+20,613,36),word(v+'%',740,y+38,20)];
   const refresh=async e=>{
     const b=e&&e.currentTarget;if(b)b.disabled=true;
-    try{const d=await levelInfo(id);if(!here())return;Object.assign(l,{plays:d.plays,likes:d.likes,song:d.song,objects:d.objects,seconds:d.seconds});levelPage(l,from);if(b)say('Updated.')}
+    try{const d=await levelInfo(id);if(!here())return;Object.assign(l,{plays:d.plays,likes:d.likes,song:d.song,objects:d.objects,seconds:d.seconds,difficulty:d.difficulty,stars:d.stars,featured:d.featured});levelPage(l,from);if(b)say('Updated.')}
     catch(x){if(b){say(x.message);b.disabled=false}}
   };
   // X forgets a saved level, or takes your own level off the server; both ask twice
@@ -264,7 +268,7 @@ function levelPage(l,from){
   })();else songButtons.append(picHot('Delete song','b-trash',692,122,102,103,null));
   stage('level',name,from,['bl','br'],'green',
     word(name,740,57,46,{max:1000}),word('By '+plain(l.author,16),740,114,34,{cls:'gold'}),
-    pic('d00',469,226,80,80),word('NA',509,326,24),
+    ...faceOf(l,469,206,80),
     picHot('Play','b-play',642,183,200,203,()=>playOnline(l,()=>levelPage(l,from))),
     pic('s-down',942,178,56,56),word(nums(l.plays),1016,208,29,{left:true,max:300}),
     pic('s-like',942,250,54,54),word(nums(l.likes),1016,282,29,{left:true,max:300}),
@@ -274,6 +278,7 @@ function levelPage(l,from){
     remove,picHot('Update','b-update',1346,146,116,117,refresh),picHot('Info','b-info',1346,278,116,117,null),picHot('Scores','b-board',1346,411,116,117,null),
     picHot('Like','b-like',1346,543,116,117,act('like','Thanks for the like!')),
     picHot(isSaved?'Saved':'Save level','b-folder-copy',18,333,116,117,()=>{keep(l);say('Added to Saved.');levelPage(l,from)}),
+    ...staffKey()?[textHot('Rate',18,470,116,64,()=>ratePopup(l,from),'02')]:[],
     picHot('Level info','info',53,722,60,60,()=>{info.hidden=!info.hidden;if(!info.hidden)info.querySelector('button').focus({focusVisible:false})}),info);
   board.level=me;
   if(l.seconds===undefined)refresh();
@@ -286,6 +291,148 @@ async function playOnline(l,done){
     keep({...l,song:level.song,objects:level.objects.length});
     run(level,plain(d.name,24),'online-'+l.id,null,done);
   }catch(e){say(e.message)}
+}
+
+// ---- staff: the owner and moderators ----
+// The key stays in this tab only (sessionStorage) and is sent only in the Authorization header.
+const FACES=['00','01','02','03','04','05','06','auto'],FACE_NAMES=['NA','Easy','Normal','Hard','Harder','Insane','Demon','Auto'];
+let staffMe=null;
+const staffKey=()=>{try{return sessionStorage.getItem('dashgeo-staff')||''}catch{return''}};
+function signOut(){try{sessionStorage.removeItem('dashgeo-staff')}catch{}staffMe=null}
+async function staffApi(path,method='GET',data){
+  const key=staffKey();
+  if(!key)throw Error('Please sign in first.');
+  const options={method,headers:{Authorization:'Bearer '+key}};
+  if(data!==undefined){options.headers['Content-Type']='application/json';options.body=JSON.stringify(data)}
+  try{return await api(path,options)}
+  catch(e){if(/key is not right/.test(e.message))signOut();throw e}
+}
+async function whoAmI(){
+  if(staffMe||!staffKey())return staffMe;
+  try{const r=await staffApi('/staff/me');staffMe={role:r.role==='owner'?'owner':'mod',name:plain(r.name,16)}}catch{staffMe=null}
+  return staffMe;
+}
+const faceOf=(l,x,y,size)=>{
+  const d=whole(l.difficulty,0,7)?l.difficulty:0,stars=whole(l.stars,1,10)?l.stars:0,f=FACES[d],w=f==='06'?size*1.12:size;
+  const out=[pic('d'+f,x-(w-size)/2,y,w,size*(f==='06'?1.03:1),l.featured?'oFeat':''),word(FACE_NAMES[d],x+size/2,y+size+size*.25,size*.3)];
+  if(stars)out.push(word(String(stars),x+size/2-size*.12,y+size+size*.62,size*.3),pic('s-star',x+size/2+size*.08,y+size+size*.47,size*.3,size*.3));
+  return out;
+};
+function staffHome(){
+  if(!staffKey())return staffLogin();
+  stage('staff','Moderators',home,['bl','br'],'green',word('Staff',734,90,56),word('Checking your key...',734,170,28,{cls:'gold'}));
+  whoAmI().then(me=>{
+    if(view!=='staff')return;
+    if(!me)return staffLogin();
+    const owner=me.role==='owner';
+    stage('staff','Moderators',home,['bl','br'],'green',
+      word(owner?'Owner':'Moderator',734,90,56),word('Signed in as '+me.name,734,160,28,{cls:'gold'}),
+      word('Open any online level to rate it or pick it for Daily, Weekly or Event.',734,220,22,{max:1100}),
+      textHot('Hidden levels',484,280,500,96,hiddenLevels),
+      ...owner?[textHot('Moderators',484,396,500,96,modList),textHot('Activity log',484,512,500,96,activity)]:[],
+      textHot('Sign out',584,owner?650:420,300,86,()=>{signOut();home();say('Signed out.')},'04'));
+  });
+}
+function staffLogin(){
+  const input=at(el('input',{class:'oSearch',type:'password',maxLength:200,autocomplete:'off',spellcheck:false}),334,330,800,84);
+  input.setAttribute('aria-label','Your moderator or owner key');
+  const go=async()=>{
+    const key=input.value.trim();
+    if(key.length<16)return say('This key is too short.');
+    try{sessionStorage.setItem('dashgeo-staff',key)}catch{return say('This browser cannot keep the key.')}
+    input.value='';staffMe=null;
+    const me=await whoAmI().catch(()=>null);
+    if(!me){signOut();return say('This key is not right.')}
+    say('Signed in as '+me.name);staffHome();
+  };
+  input.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+  stage('staff','Sign in',home,['bl','br'],'green',word('Staff Sign In',734,120,56),
+    word('Paste your key. It stays in this tab only and is never shown.',734,250,24,{max:1100}),
+    panel(320,316,828,112),input,textHot('Sign in',584,470,300,96,go));
+  input.focus();
+}
+function staffRow(title,sub,...buttons){
+  const r=el('div',{class:'oEntry oSmallRow'},word(title,34,44,32,{left:true,max:520}));
+  if(sub)r.append(word(sub,34,92,20,{left:true,max:560,cls:'gold'}));
+  r.append(...buttons);return r;
+}
+async function staffList(title,load,make,empty,...extra){
+  const list=rowsBox();
+  list.append(el('div',{class:'oEmpty'},word('Loading...',451,100,30)));
+  stage('stafflist',title,staffHome,['bl','br'],'green',...frame(title,list),...extra);
+  try{
+    const rows=await load();
+    if(view!=='stafflist')return;
+    list.replaceChildren(...rows.length?rows.map(make):[el('div',{class:'oEmpty'},word(empty,451,100,30,{max:820}))]);
+  }catch(e){if(view==='stafflist')list.replaceChildren(el('div',{class:'oEmpty'},word(e.message,451,100,26,{max:820})))}
+}
+function hiddenLevels(){
+  staffList('Hidden Levels',async()=>(await staffApi('/staff/hidden')).levels.filter(l=>whole(l.id,1,999999999)),l=>staffRow(plain(l.name,24),`ID ${l.id}  by ${plain(l.author,16)}  ${count(l.reports)} reports`,
+    textHot('Show',600,32,140,60,async e=>{e.currentTarget.disabled=true;try{await staffApi(`/levels/${l.id}/hide`,'POST',{hidden:false});say('The level is visible again.');hiddenLevels()}catch(x){say(x.message)}}),
+    ...staffMe&&staffMe.role==='owner'?[textSure('Delete',752,32,140,60,async()=>{try{await staffApi('/levels/'+l.id,'DELETE');say('Deleted.');hiddenLevels()}catch(x){say(x.message)}})]:[]),
+    'No hidden levels.');
+}
+function modList(){
+  const name=at(el('input',{class:'oSearch',maxLength:16,autocomplete:'off',placeholder:'New moderator name'}),300,718,520,70);
+  name.setAttribute('aria-label','New moderator name');
+  const add=async e=>{
+    const b=e.currentTarget;b.disabled=true;
+    try{const r=await staffApi('/staff/mods','POST',{name:name.value});showKey(plain(r.name,16),String(r.key))}catch(x){say(x.message);b.disabled=false}
+  };
+  staffList('Moderators',async()=>(await staffApi('/staff/mods')).mods.filter(m=>whole(m.id,1,999999999)),m=>staffRow(plain(m.name,16),'Added '+new Date(count(m.added)*1000).toLocaleDateString(),
+    textSure('Remove',730,32,150,60,async()=>{try{await staffApi('/staff/mods/'+m.id,'DELETE');say('Their key no longer works.');modList()}catch(x){say(x.message)}})),
+    'No moderators yet.',name,textHot('Add',840,718,180,70,add));
+}
+// a new key is shown once: it is kept nowhere else
+function showKey(name,key){
+  const box=at(el('input',{class:'oSearch oKey',readOnly:true,value:key,spellcheck:false}),234,360,1000,84);
+  box.setAttribute('aria-label','The new key for '+name);
+  stage('stafflist','New Key',()=>{box.value='';modList()},['bl','br'],'green',word('Key for '+name,734,110,48,{max:1100}),
+    word('Copy it now and send it to them privately.',734,210,26,{cls:'gold',max:1100}),word('It will never be shown again. Anyone with it can moderate.',734,260,22,{max:1100}),
+    panel(220,346,1028,112),box,
+    textHot('Copy',484,500,240,90,async()=>{try{await navigator.clipboard.writeText(key);say('Copied.')}catch{box.select();say('Press Ctrl + C to copy.')}}),
+    textHot('Done',744,500,240,90,()=>{box.value='';modList()},'02'));
+  box.select();
+}
+function activity(){
+  staffList('Activity Log',async()=>(await staffApi('/staff/log')).log,a=>staffRow(`${plain(a.who,16)}: ${plain(a.action,20)}${whole(a.level_id,1,999999999)?' #'+a.level_id:''}`,`${new Date(count(a.at)*1000).toLocaleString()}  ${plain(a.detail,60)}`),'Nothing has happened yet.');
+}
+// the rate window on a level's page
+function ratePopup(l,from){
+  let d=whole(l.difficulty,0,7)?l.difficulty:0,stars=whole(l.stars,0,10)?l.stars:0,featured=!!l.featured;
+  const top=board;
+  const layer=popup(top,'Rate Level',1100,640,(x,y)=>{
+    const faces=FACES.map((f,i)=>{
+      const b=hot(FACE_NAMES[i],x+70+122*i,y+120,96,120,()=>{d=i;paint()},pic('d'+f,8,0,80,80),word(FACE_NAMES[i],48,104,18,{max:96}));
+      b.classList.add('oChoice');b.dataset.face=i;return b;
+    });
+    const starText=el('div');at(starText,x+330,y+270,160,80);
+    const step=n=>()=>{stars=Math.max(0,Math.min(10,stars+n));paint()};
+    const feat=hot('Featured',x+720,y+276,330,70,()=>{featured=!featured;paint()},at(el('img',{class:'oPic',alt:''}),0,2,66,64),word('Featured',90,34,26,{left:true}));
+    feat.setAttribute('role','checkbox');
+    function paint(){
+      faces.forEach(b=>{b.classList.toggle('on',+b.dataset.face===d);b.setAttribute('aria-pressed',+b.dataset.face===d)});
+      starText.replaceChildren(word(stars+' stars',80,40,30));
+      feat.firstChild.src='main/assets/settings/'+(featured?'check-on':'check-off')+'.png';feat.setAttribute('aria-checked',featured);
+    }
+    paint();
+    const pick=kind=>async e=>{const b=e.currentTarget;b.disabled=true;try{await staffApi('/picks','POST',{kind,id:l.id});say(`Now the ${kind} level.`)}catch(x){say(x.message)}b.disabled=false};
+    return[...faces,textHot('-',x+240,y+276,80,70,step(-1)),starText,textHot('+',x+500,y+276,80,70,step(1)),feat,
+      textHot('Save rating',x+80,y+390,300,80,async e=>{const b=e.currentTarget;b.disabled=true;try{await staffApi(`/levels/${l.id}/rate`,'POST',{difficulty:d,stars,featured});Object.assign(l,{difficulty:d,stars,featured:featured?1:0});say('Rating saved.');levelPage(l,from)}catch(x){say(x.message);b.disabled=false}}),
+      textHot('Daily',x+400,y+390,190,80,pick('daily'),'02'),textHot('Weekly',x+610,y+390,190,80,pick('weekly'),'02'),textHot('Event',x+820,y+390,190,80,pick('event'),'02'),
+      textSure('Hide level',x+80,y+500,300,80,async()=>{try{await staffApi(`/levels/${l.id}/hide`,'POST',{hidden:true});say('The level is hidden.');from()}catch(x){say(x.message)}})];
+  },{});
+  return layer;
+}
+// asks a second time before doing something that cannot be undone
+function textSure(text,x,y,w,h,run){
+  let t=0;
+  const b=textHot(text,x,y,w,h,()=>{
+    const set=s=>{b.replaceChildren(word(s,w/2,h/2,h*.4,{max:w-44}));b.setAttribute('aria-label',s)};
+    if(Date.now()<t){t=0;run();return}
+    t=Date.now()+4000;set('Sure?');setTimeout(()=>set(text),4000);
+  },'04');
+  return b;
 }
 
 // ---- saved: levels played on this device ----
