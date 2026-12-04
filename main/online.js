@@ -97,6 +97,26 @@ function open(){
   before=document.activeElement;
   root.hidden=false;$('menu').inert=true;
   home();
+  syncName();
+}
+// a new name from Character Select goes onto the levels this browser published and onto its drafts
+let syncing=false;
+async function syncName(){
+  const name=typeof KIT!=='undefined'?plain(KIT.data.name,16).trim():'';
+  if(syncing||name.length<2||load('online-name','')===name)return;
+  syncing=true;
+  const all=keys();let done=0,failed=0;
+  for(const[id,k]of Object.entries(all)){
+    if(!whole(Number(id),1,999999999)||!k||typeof k.key!=='string')continue;
+    try{await api(`/levels/${Number(id)}/author`,{method:'POST',headers:{'Content-Type':'application/json','X-Level-Key':k.key},body:JSON.stringify({author:name})});done++}
+    catch(e){if(/cannot change/.test(e.message))continue;failed++}
+  }
+  const old=load('online-name','');
+  const ds=drafts().map(d=>!d.author||d.author===old||d.author==='Player'?{...d,author:name}:d);
+  try{localStorage.setItem('dashgeo-drafts',JSON.stringify(ds))}catch{}
+  if(!failed)save('online-name',name);
+  syncing=false;
+  if(done)say(`Your ${done===1?'level now shows':done+' levels now show'} the name ${name}.`);
 }
 function close(){
   root.hidden=true;$('menu').inert=false;view='';

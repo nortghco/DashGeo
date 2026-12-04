@@ -61,6 +61,8 @@ async function route(request, env) {
     if (!action && method === 'DELETE') return removeLevel(id, request, env);
     if (action && method === 'POST') return vote(id, action, request, env);
   }
+  const rename = url.pathname.match(/^\/levels\/(\d{1,9})\/author$/);
+  if (rename && method === 'POST') return renameAuthor(Number(rename[1]), request, env);
   const staffReply = await routeStaff(url, method, request, env) || await routeHardList(url, method, request, env);
   if (staffReply) return staffReply;
   throw new Problem(404, 'Not found.');
@@ -180,6 +182,18 @@ async function removeLevel(id, request, env) {
   await env.DB.prepare('DELETE FROM hardlist WHERE level_id = ?1').bind(id).run();
   if (owner) await logAction(env, owner, 'delete', id);
   return { ok: true };
+}
+
+// ---- the player changed their name: only the holder of a level's key can rename its author ----
+async function renameAuthor(id, request, env) {
+  await limit(request, env, 'rename', 100, 3600);
+  const body = await readJSON(request);
+  const author = cleanText(body.author, 'player name', 2, 16);
+  const key = request.headers.get('X-Level-Key') || '';
+  if (!/^[0-9a-f]{64}$/.test(key)) throw new Problem(403, 'You cannot change this level.');
+  const row = await env.DB.prepare('UPDATE levels SET author = ?3 WHERE id = ?1 AND key_hash = ?2 RETURNING id').bind(id, await sha256(key), author).first();
+  if (!row) throw new Problem(403, 'You cannot change this level.');
+  return { ok: true, author };
 }
 
 // ---- plays, likes and reports: each visitor counts once per level ----
