@@ -168,7 +168,7 @@ function home(){
     ['Featured','featured',()=>browse('Featured','featured','',home)],['Lists','lists'],['Paths','paths'],['Map Packs','mapPacks'],['Search','search',()=>search()]];
   stage('home','Online',close,['tl','bl'],'pink',
     ...tiles.map(([t,p,f],i)=>picHot(t,p,178+231*(i%5),86+231*(i/5|0),197,197,f)),
-    picHot('Moderators','lock-open',1384,18,60,83,staffHome),pic('door3',1372,722,82,110,'gray'));
+    picHot('Moderators','lock-open',1384,18,60,83,staffHome),word('Staff',1414,112,16),pic('door3',1372,722,82,110,'gray'));
 }
 // everyone gets the same pick: it only depends on the date and the most liked levels
 async function pickOf(title,days,kind){
@@ -197,7 +197,7 @@ function search(){
   input.addEventListener('input',show);
   const go=by=>{show();browse(by?'Users':'Search','new',input.value.trim(),search,by)};
   input.addEventListener('keydown',e=>{if(e.key==='Enter')go('')});
-  const quick=[['Downloads','s-down','plays'],['Likes','s-like','likes'],['Sent','s-sent'],['Trending','s-trend','trending'],['Recent','s-recent','new'],['Magic','s-magic','magic'],['Awarded','s-star','awarded'],['Followed','s-follow'],['Friends','s-friends']];
+  const quick=[['Downloads','s-down','plays'],['Likes','s-like','likes'],['Sent','s-sent','sent'],['Trending','s-trend','trending'],['Recent','s-recent','new'],['Magic','s-magic','magic'],['Awarded','s-star','awarded'],['Followed','s-follow'],['Friends','s-friends']];
   const faces=[['NA','00'],['Easy','01'],['Normal','02'],['Hard','03'],['Harder','04'],['Insane','05'],['Demon','06'],['Auto','auto']];
   stage('search','Search',home,['bl','br'],'green',
     panel(260,27,940,99),input,hint,
@@ -245,7 +245,7 @@ function levelPage(l,from){
   const bar=(title,y,v,color)=>[word(title,740,y,25),at(el('div',{class:'oBar'},at(el('div',{class:'oFill '+color}),0,0,613*v/100,36)),434,y+20,613,36),word(v+'%',740,y+38,20)];
   const refresh=async e=>{
     const b=e&&e.currentTarget;if(b)b.disabled=true;
-    try{const d=await levelInfo(id);if(!here())return;Object.assign(l,{plays:d.plays,likes:d.likes,song:d.song,objects:d.objects,seconds:d.seconds,difficulty:d.difficulty,stars:d.stars,featured:d.featured});levelPage(l,from);if(b)say('Updated.')}
+    try{const d=await levelInfo(id);if(!here())return;Object.assign(l,{plays:d.plays,likes:d.likes,song:d.song,objects:d.objects,seconds:d.seconds,difficulty:d.difficulty,stars:d.stars,featured:d.featured,sent:d.sent});levelPage(l,from);if(b)say('Updated.')}
     catch(x){if(b){say(x.message);b.disabled=false}}
   };
   // X forgets a saved level, or takes your own level off the server; both ask twice
@@ -420,6 +420,7 @@ function ratePopup(l,from){
     return[...faces,textHot('-',x+240,y+276,80,70,step(-1)),starText,textHot('+',x+500,y+276,80,70,step(1)),feat,
       textHot('Save rating',x+80,y+390,300,80,async e=>{const b=e.currentTarget;b.disabled=true;try{await staffApi(`/levels/${l.id}/rate`,'POST',{difficulty:d,stars,featured});Object.assign(l,{difficulty:d,stars,featured:featured?1:0});say('Rating saved.');levelPage(l,from)}catch(x){say(x.message);b.disabled=false}}),
       textHot('Daily',x+400,y+390,190,80,pick('daily'),'02'),textHot('Weekly',x+610,y+390,190,80,pick('weekly'),'02'),textHot('Event',x+820,y+390,190,80,pick('event'),'02'),
+      textHot(l.sent?'Unsend':'Send',x+400,y+500,190,80,async e=>{const b=e.currentTarget;b.disabled=true;try{await staffApi(`/levels/${l.id}/send`,'POST',{sent:!l.sent});l.sent=l.sent?0:1;say(l.sent?'Sent for rating.':'Removed from Sent.');levelPage(l,from)}catch(x){say(x.message);b.disabled=false}},'05'),
       textSure('Hide level',x+80,y+500,300,80,async()=>{try{await staffApi(`/levels/${l.id}/hide`,'POST',{hidden:true});say('The level is hidden.');from()}catch(x){say(x.message)}})];
   },{});
   return layer;

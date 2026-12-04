@@ -74,7 +74,8 @@ const SORTS = {
   trending: ['AND created > ?5', 'plays + likes * 3 DESC, id DESC'],
   magic: ['AND objects >= 500', 'id DESC'],
   awarded: ['AND stars > 0', 'rated DESC, id DESC'],
-  featured: ['AND featured = 1', 'rated DESC, id DESC']
+  featured: ['AND featured = 1', 'rated DESC, id DESC'],
+  sent: ['AND id IN (SELECT level_id FROM sends)', 'id DESC']
 };
 
 async function listLevels(url, env) {
@@ -93,7 +94,7 @@ async function listLevels(url, env) {
 }
 
 async function readLevel(id, env) {
-  const row = await env.DB.prepare('SELECT id, name, author, plays, likes, created, difficulty, stars, featured, data FROM levels WHERE id = ?1 AND hidden = 0').bind(id).first();
+  const row = await env.DB.prepare('SELECT id, name, author, plays, likes, created, difficulty, stars, featured, EXISTS (SELECT 1 FROM sends WHERE level_id = levels.id) AS sent, data FROM levels WHERE id = ?1 AND hidden = 0').bind(id).first();
   if (!row) throw new Problem(404, 'This level does not exist.');
   const { data, ...info } = row;
   return { ...info, level: JSON.parse(data) };
@@ -174,6 +175,7 @@ async function removeLevel(id, request, env) {
   if (!done) throw new Problem(403, 'You cannot delete this level.');
   await env.DB.prepare('DELETE FROM votes WHERE level_id = ?1').bind(id).run();
   await env.DB.prepare('DELETE FROM picks WHERE level_id = ?1').bind(id).run();
+  await env.DB.prepare('DELETE FROM sends WHERE level_id = ?1').bind(id).run();
   if (owner) await logAction(env, owner, 'delete', id);
   return { ok: true };
 }
@@ -287,8 +289,11 @@ async function routeStaff(url, method, request, env) {
     const { results } = await env.DB.prepare('SELECT at, who, role, action, level_id, detail FROM mod_log ORDER BY id DESC LIMIT 100').all();
     return { log: results };
   }
-  const level = path.match(/^\/levels\/(\d{1,9})\/(rate|hide)$/);
-  if (level && method === 'POST') return level[2] === 'rate' ? rateLevel(Number(level[1]), request, env) : hideLevel(Number(level[1]), request, env);
+  const level = path.match(/^\/levels\/(\d{1,9})\/(rate|hide|send)$/);
+  if (level && method === 'POST') {
+    const id = Number(level[1]);
+    return level[2] === 'rate' ? rateLevel(id, request, env) : level[2] === 'hide' ? hideLevel(id, request, env) : sendLevel(id, request, env);
+  }
   return null;
 }
 
@@ -325,8 +330,26 @@ async function hideLevel(id, request, env) {
   const row = await env.DB.prepare('UPDATE levels SET hidden = ?2, reports = CASE WHEN ?2 = 0 THEN 0 ELSE reports END WHERE id = ?1 RETURNING id').bind(id, hidden).first();
   if (!row) throw new Problem(404, 'This level does not exist.');
   if (!hidden) await env.DB.prepare("DELETE FROM votes WHERE level_id = ?1 AND kind = 'report'").bind(id).run();
-  else await env.DB.prepare('DELETE FROM picks WHERE level_id = ?1').bind(id).run();
+  else {
+    await env.DB.prepare('DELETE FROM picks WHERE level_id = ?1').bind(id).run();
+    await env.DB.prepare('DELETE FROM sends WHERE level_id = ?1').bind(id).run();
+  }
   await logAction(env, person, hidden ? 'hide' : 'show again', id);
+  return { ok: true };
+}
+
+// a moderator suggests a level for a rating; everyone can browse these with "Sent"
+async function sendLevel(id, request, env) {
+  const person = await staff(request, env);
+  const body = await readJSON(request);
+  if (body.sent === true) {
+    const level = await env.DB.prepare('SELECT id FROM levels WHERE id = ?1 AND hidden = 0').bind(id).first();
+    if (!level) throw new Problem(404, 'This level does not exist.');
+    await env.DB.prepare('INSERT OR REPLACE INTO sends (level_id, who, at) VALUES (?1, ?2, ?3)').bind(id, person.name, now()).run();
+  } else {
+    await env.DB.prepare('DELETE FROM sends WHERE level_id = ?1').bind(id).run();
+  }
+  await logAction(env, person, body.sent === true ? 'send' : 'unsend', id);
   return { ok: true };
 }
 
