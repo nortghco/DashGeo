@@ -535,19 +535,19 @@ function draftPage(d){
     word('Version: '+Math.max(1,count(ed.version)),500,788,27,{cls:'gold'}),word('ID: '+(own?ed.online:'na'),964,788,27,{cls:'gold'}),
     hot('Export file',42,570,68,69,exportLevel,pic('import',0,0,68,69,'flip')),word('Export',76,656,20));
 }
-function exportLevel(){
+async function exportLevel(){
   const level=checkLevel(ed);
   if(!level)return say('Add some objects first.');
-  const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify({dashgeo:'level',name:plain(ed.name,24),desc:plain(ed.desc,140),level})],{type:'application/json'})),download:(plain(ed.name,24).replace(/[^A-Za-z0-9 _-]/g,'').trim()||'level')+'.json'});
-  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  try{DASH_FILE.download(await DASH_FILE.pack('level',{dashgeo:'level',name:plain(ed.name,24),desc:plain(ed.desc,140),level}),(plain(ed.name,24).replace(/[^A-Za-z0-9 _-]/g,'').trim()||'level')+'.dash')}
+  catch{say('Could not make the level file.')}
 }
 function importLevel(){
-  const f=el('input',{type:'file',accept:'.json,application/json'});
+  const f=el('input',{type:'file',accept:DASH_FILE.accept});
   f.onchange=async()=>{
     try{
       const file=f.files[0];
       if(!file||file.size>400000)throw 0;
-      const d=JSON.parse(await file.text()),level=checkLevel(d.level);
+      const d=await DASH_FILE.unpack('level',file),level=checkLevel(d&&d.level);
       if(!level)throw 0;
       keepDraft({...newDraft(),name:plain(d.name,24)||'Unnamed',song:level.song,sky:level.sky,ground:level.ground,set:level.set,objects:level.objects,desc:plain(d.desc,140)});
       mine();say('Level imported.');

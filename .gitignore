@@ -12,6 +12,7 @@ wrangler.jsonc
 
 # Save files and tool folders
 DashGeo-save.json
+DashGeo-save.dash
 node_modules/
 .vscode/
 .claude/

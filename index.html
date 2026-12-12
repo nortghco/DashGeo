@@ -723,12 +723,13 @@ image{image-rendering:pixelated}
  <path id="fsIcon" d="M328 11.5V9H330.5M333.5 9H336V11.5M336 14.5V17H333.5M330.5 17H328V14.5" fill="none" stroke="#fff" stroke-width="1.2"/>
 </g>
 </svg>
-<input type="file" id="loadFile" accept=".json,application/json" hidden>
+<input type="file" id="loadFile" accept=".dash,.json" hidden>
 <div class="status" id="status" aria-live="polite"></div>
 </main>
 <script src="main/game/levels.js"></script>
 <script src="main/game/levels2.js"></script>
 <script src="main/game/engine.js?v=20261204s"></script>
+<script src="main/dashfile.js?v=20261212"></script>
 <audio id="song" src="main/song/GD%20Menu%20Theme.mp3" preload="auto"></audio>
 <script>
 let statusTimer;
@@ -925,20 +926,17 @@ function toggleOption(key){
 
 // Account: Save puts all DashGeo data in a file, Load brings it back
 const DATA_KEYS=['stats','progress','practice','level-coins','level-stats','game-options','kit','rating','music','music-volume','sfx-volume','low-detail',...Object.keys(OPT).map(k=>'opt-'+k)];
-function saveData(){
+async function saveData(){
   const data={};
   for(const key of DATA_KEYS){const v=load(key,null);if(v!==null)data[key]=v}
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({game:'DashGeo',data},null,1)],{type:'application/json'}));
-  a.download='DashGeo-save.json';
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  try{DASH_FILE.download(await DASH_FILE.pack('save',{game:'DashGeo',data}),'DashGeo-save.dash')}
+  catch{show('Could not make the save file');return}
   show('Data saved to a file');
 }
 async function loadData(file){
   try{
     if(file.size>1e5)throw 0;
-    const saved=JSON.parse(await file.text());
+    const saved=await DASH_FILE.unpack('save',file);
     if(saved.game!=='DashGeo'||!saved.data||typeof saved.data!=='object')throw 0;
     const good=DATA_KEYS.filter(k=>typeof saved.data[k]==='string');
     for(const key of DATA_KEYS)localStorage.removeItem('dashgeo-'+key);
@@ -1218,6 +1216,6 @@ playSong();
 <script src="main/assets/icons/kit-data.js"></script>
 <script src="main/kit.js"></script>
 <script src="main/config.js?v=20261204s"></script>
-<script src="main/online.js?v=20261204s"></script>
+<script src="main/online.js?v=20261212"></script>
 </body>
 </html>
